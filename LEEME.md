@@ -1,4 +1,4 @@
-# El Garaje · Tienda web
+# El Garage · Tienda web
 
 Catálogo con selector de vehículo y pedido de cotización por WhatsApp. Sin precios (por ahora).
 
@@ -21,5 +21,15 @@ Catálogo con selector de vehículo y pedido de cotización por WhatsApp. Sin pr
 3. Pegá ese link en `catalogoCsvUrl` dentro de `src/config.js` y volvé a publicar el sitio una vez.
 Desde ahí, cada cambio en la planilla aparece en la web solo (Google tarda unos minutos en actualizar).
 
-## Publicar gratis
-Netlify o Cloudflare Pages: comando de build `npm run build`, carpeta `dist`.
+## Publicar en Vercel
+1. Subí esta carpeta a GitHub.
+2. En vercel.com → Add New → Project → importá el repositorio.
+3. Vercel detecta Astro solo: Framework **Astro**, build `npm run build`, carpeta de salida `dist`. Deploy.
+Cada `git push` a `main` vuelve a publicar el sitio.
+
+## Estructura
+- `src/pages/`: páginas (`index.astro` = inicio, `catalogo.astro` = catálogo).
+- `src/components/`: encabezado, pie y logo.
+- `src/layouts/Base.astro`: estructura común de todas las páginas.
+- `src/scripts/tienda.js`: catálogo, filtro por auto, carrito y mensaje de WhatsApp.
+- `src/styles/global.css`: colores y estilos.
