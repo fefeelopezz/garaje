@@ -122,7 +122,7 @@ async function cargarCatalogo() {
       precio: Number(String(p.precio || '').replace(/[^\d.]/g, '')) || null,
       foto: p.foto || '',
     }))
-    .map((p) => ({ ...p, _cod: norm(p.codigo).replace(/[\s.\-/]/g, ''), _txt: norm(`${p.nombre} ${p.detalle} ${p.vehiculo} ${p.linea} ${nombreCat(p.categoria)}`) }));
+    .map((p) => ({ ...p, _cod: norm(p.codigo).replace(/[\s.\-/]/g, ''), _txt: norm(`${p.nombre} ${p.detalle} ${p.vehiculo} ${p.linea} ${nombreCat(p.categoria)} ${p.aplica.join(' ').replace(/:/g, ' ')}`) }));
 
 }
 
@@ -431,8 +431,8 @@ function seccion(cat, productos, au) {
   return html;
 }
 
-// Orden dentro de cada categoría: Original/Motrio primero, después con precio, después el resto.
-const peso = (p) => (LINEAS_COMPARABLES.includes(p.linea) ? 0 : p.precio ? 1 : 2);
+// Orden dentro de cada categoría: Original/Motrio primero, después con precio (livianos antes que pesados/maquinaria), después el resto.
+const peso = (p) => (LINEAS_COMPARABLES.includes(p.linea) ? 0 : p.precio ? 1 : 3) + (/^(Pesados|Maquinaria)/.test(p.detalle) ? 1 : 0);
 
 function pintarCatalogo() {
   const au = autoActual();
