@@ -369,9 +369,9 @@ function bloqueAceites(au) {
   if (!recs.length) return '';
   return `<div class="mb-4 rounded-2xl border border-ambar/30 bg-ambar/[.06] p-3 sm:p-4">
     <p class="mb-3 text-sm"><b class="text-ambar">Aceite para tu ${esc(au.modelo.modelo)}</b> <span class="text-gris">· recomendación general según marca y motor. Confirmá en el manual o preguntanos cuántos litros lleva.</span></p>
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">${recs.map(({ p, p1, desc, titulo }) => `
-      <div class="flex flex-col">
-        <p class="mb-1.5 text-xs font-bold uppercase tracking-[.15em] ${titulo === 'Alternativa' ? 'text-gris' : 'text-ambar'}">${titulo === 'Alternativa' ? '' : '★ '}${titulo} <span class="font-medium normal-case tracking-normal text-texto/70">· ${esc(desc)}</span></p>
+    <div class="grid gap-3 ${recs.length >= 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : recs.length === 2 ? 'sm:grid-cols-2' : ''}">${recs.map(({ p, p1, desc, titulo }) => `
+      <div class="flex flex-col [&>article]:flex-1">
+        <p class="mb-1.5 min-h-8 text-xs font-bold uppercase tracking-[.15em] ${titulo === 'Alternativa' ? 'text-gris' : 'text-ambar'}">${titulo === 'Alternativa' ? '' : '★ '}${titulo} <span class="font-medium normal-case tracking-normal text-texto/70">· ${esc(desc)}</span></p>
         ${tarjeta(p, au)}
         ${p1 ? `<p class="mt-1.5 text-xs text-gris">También en 1 litro: <b class="text-texto">${plata(p1.precio)}</b> <button data-mas="${esc(p1.codigo)}" class="ml-1 font-semibold text-ambar underline underline-offset-2">Agregar 1 L</button></p>` : ''}
       </div>`).join('')}
