@@ -307,6 +307,79 @@ function setAuto(cambios) {
 }
 
 // ------------------------------------------------------------
+// Aceite recomendado (regla general por marca, combustible y antigüedad; se confirma con el cliente)
+// ------------------------------------------------------------
+const ACEITES = { // [código 4 L, código 1 L, descripción]
+  FR540: ['172995', '172996', '5W-40 sintético · norma Renault/PSA'],
+  FR530: ['172895', '172896', '5W-30 sintético · norma Renault/PSA'],
+  PLUS540: ['172795', '172796', '5W-40 sintético · norma VW/Mercedes/BMW'],
+  FE530: ['171895', '171896', '5W-30 sintético · norma Ford'],
+  D1530: ['171795', '171796', '5W-30 sintético · dexos1 (GM nafta)'],
+  D2530: ['173895', '173896', '5W-30 sintético · dexos2 (GM diésel)'],
+  DPF530: ['172695', '172696', '5W-30 sintético Low SAPS · diésel con filtro de partículas'],
+  FS530: ['176095', '176096', '5W-30 sintético'],
+  FS540: ['176195', '176196', '5W-40 sintético'],
+  TS1040: ['176395', '176396', '10W-40 semisintético'],
+  MI1540: ['174195', '174196', '15W-40 mineral · motores con muchos km'],
+  SUPER2050: ['194095', '194096', '20W-50 mineral · motores viejos o gastados'],
+  XV300: ['189295', '189296', '15W-40 diésel · motores sin filtro de partículas'],
+};
+const DIESEL_GEN = /^(S10|TRAILBLAZER|AMAROK|L200|D-MAX|SPRINTER|DUCATO|MASTER|TRAFIC|BOXER|JUMPER|H1|K2700|K2500|DAILY|TRANSIT|NP300|NAVARA|D22|SW4|FORTUNER|VITO)$/;
+const AMBOS_GEN = /^(HILUX|RANGER|FRONTIER|PARTNER|BERLINGO|KANGOO|DUSTER|TERRANO|MONTERO|PAJERO|SPORTAGE|SORENTO|TUCSON|SANTA FE|CHEROKEE|COMMANDER|DEFENDER|DISCOVERY|PATROL|ECOSPORT|TORO|STRADA|FIORINO|DOBLO|CADDY|SAVEIRO|EXPRESS)$/;
+const CLASICOS = /^(FALCON|TAUNUS|SIERRA|ESCORT|ORION|F-100|R4|R6|R9|R11|R12|R18|R19|R21|FUEGO|128|147|DUNA|REGATTA|TEMPRA|SPAZIO|UNO|504|505|405|GACEL|SENDA|CARAT|QUANTUM|SANTANA|POINTER|KADETT|MONZA|CORSA|CLASSIC|BEETLE)$/;
+function aceitesPara(au) {
+  const marca = au.marca;
+  let diesel, nuevo = null, modeloG = '';
+  if (au.generico) {
+    modeloG = au.modelo.clave.slice(2);
+    diesel = DIESEL_GEN.test(modeloG) ? true : AMBOS_GEN.test(modeloG) ? null : false;
+  } else {
+    const vs = au.versiones;
+    diesel = vs.every((v) => v.comb === 'diesel') ? true : vs.some((v) => v.comb === 'diesel') ? null : false;
+    nuevo = Number(au.anio) >= 2013;
+  }
+  const clasico = au.generico && CLASICOS.test(modeloG);
+  const nafta = (() => {
+    if (clasico) return ['TS1040', 'SUPER2050'];
+    if (['Renault', 'Peugeot', 'Citroën', 'Nissan'].includes(marca)) return nuevo === false ? ['TS1040', 'FR540'] : ['FR540', 'TS1040'];
+    if (['Volkswagen', 'Audi', 'Seat', 'Mercedes-Benz', 'BMW', 'Mini', 'Porsche'].includes(marca)) return ['PLUS540', 'TS1040'];
+    if (marca === 'Ford') return ['FE530', 'TS1040'];
+    if (marca === 'Chevrolet') return ['D1530', 'TS1040'];
+    if (['Fiat', 'Jeep', 'Alfa Romeo', 'Chrysler', 'Dodge', 'RAM'].includes(marca)) return ['FS540', 'TS1040'];
+    return ['FS530', 'TS1040'];
+  })();
+  const gasoleros = (() => {
+    if (marca === 'Chevrolet') return ['D2530', 'XV300'];
+    if (['Volkswagen', 'Audi', 'Mercedes-Benz', 'BMW'].includes(marca)) return ['PLUS540', 'DPF530'];
+    if (['Renault', 'Peugeot', 'Citroën'].includes(marca)) return nuevo === false ? ['FR540', 'XV300'] : ['DPF530', 'FR540'];
+    return nuevo === false ? ['XV300', 'DPF530'] : ['DPF530', 'XV300'];
+  })();
+  const claves = diesel === true ? gasoleros : diesel === false ? nafta : [nafta[0], gasoleros[0]];
+  return [...new Set(claves)].map((k, i) => {
+    const [c4, c1, desc] = ACEITES[k];
+    const p = productoPorCodigo(c4);
+    const esDiesel = gasoleros.includes(k) && !nafta.includes(k);
+    const titulo = diesel === null ? (esDiesel ? 'Si es diésel' : 'Si es nafta') : i === 0 ? 'Recomendado' : 'Alternativa';
+    return p ? { p, p1: productoPorCodigo(c1), desc, titulo } : null;
+  }).filter(Boolean);
+}
+
+function bloqueAceites(au) {
+  const recs = aceitesPara(au);
+  if (!recs.length) return '';
+  return `<div class="mb-4 rounded-2xl border border-ambar/30 bg-ambar/[.06] p-3 sm:p-4">
+    <p class="mb-3 text-sm"><b class="text-ambar">Aceite para tu ${esc(au.modelo.modelo)}</b> <span class="text-gris">· recomendación general según marca y motor. Confirmá en el manual o preguntanos cuántos litros lleva.</span></p>
+    <div class="grid gap-3 ${recs.length >= 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : recs.length === 2 ? 'sm:grid-cols-2' : ''}">${recs.map(({ p, p1, desc, titulo }) => `
+      <div class="flex flex-col [&>article]:flex-1">
+        <p class="mb-1.5 min-h-8 text-xs font-bold uppercase tracking-[.15em] ${titulo === 'Alternativa' ? 'text-gris' : 'text-ambar'}">${titulo === 'Alternativa' ? '' : '★ '}${titulo} <span class="font-medium normal-case tracking-normal text-texto/70">· ${esc(desc)}</span></p>
+        ${tarjeta(p, au)}
+        ${p1 ? `<p class="mt-1.5 text-xs text-gris">También en 1 litro: <b class="text-texto">${plata(p1.precio)}</b> <button data-mas="${esc(p1.codigo)}" class="ml-1 font-semibold text-ambar underline underline-offset-2">Agregar 1 L</button></p>` : ''}
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+// ------------------------------------------------------------
 // Armá tu service
 // ------------------------------------------------------------
 // Prioridad: la línea preferida (Original / Motrio); si no hay, la otra; si no, la opción con precio más barata.
@@ -329,8 +402,9 @@ function pintarService() {
   if (!au || estado.busqueda) { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
   const items = elegirParaService(au);
+  const aceite = aceitesPara(au)[0];
   const disponibles = items.filter((i) => i.producto);
-  const total = disponibles.reduce((s, i) => s + (i.producto.precio || 0), 0);
+  const total = disponibles.reduce((s, i) => s + (i.producto.precio || 0), 0) + (aceite?.p.precio || 0);
   const sinPrecio = disponibles.some((i) => !i.producto.precio);
   box.innerHTML = `
     <div class="fade-in overflow-hidden rounded-3xl border border-ambar/25 bg-gradient-to-br from-[#221a0f] via-panel to-panel text-texto">
@@ -354,11 +428,11 @@ function pintarService() {
               </li>`).join('')}
             <li class="flex items-center gap-3 rounded-xl bg-white/[.06] px-3 py-2.5">
               <span class="text-ambar">${icono('aceite', 'h-5 w-5')}</span>
-              <span class="flex-1 text-sm">Aceite de motor</span>
-              <span class="text-xs text-white/60">Te lo recomendamos</span>
+              <span class="flex-1 text-sm">Aceite ${aceite ? `<span class="text-white/60">· ${esc(aceite.p.nombre)} 4 L</span>` : 'de motor'}</span>
+              ${aceite ? `${insignia('YPF')}<span class="w-20 text-right text-sm font-semibold">${plata(aceite.p.precio)}</span>` : '<span class="text-xs text-white/60">Te lo recomendamos</span>'}
             </li>
           </ul>
-          ${total ? `<p class="mt-3 text-right text-sm text-white/70">Filtros: <b class="text-base text-texto">${plata(total)}</b>${sinPrecio ? ' + lo que se consulta' : ''} · aceite aparte</p>` : ''}
+          ${total ? `<p class="mt-3 text-right text-sm text-white/70">Total: <b class="text-base text-texto">${plata(total)}</b>${sinPrecio ? ' + lo que se consulta' : ''}${aceite ? ' · litros a confirmar' : ''}</p>` : ''}
           <button id="agregar-service" class="btn-ambar mt-3 w-full py-3 text-base">Agregar service completo (${disponibles.length + 1})</button>
         </div>
       </div>
@@ -368,7 +442,7 @@ function pintarService() {
   }));
   $('#agregar-service').addEventListener('click', () => {
     disponibles.forEach(({ producto }) => agregar(producto.codigo, 1, true));
-    agregar(ACEITE_CONSULTA.codigo, 1, true);
+    agregar(aceite ? aceite.p.codigo : ACEITE_CONSULTA.codigo, 1, true);
     toast(`Service agregado: ${disponibles.length + 1} productos`);
     abrirCarrito();
   });
@@ -518,7 +592,8 @@ function pintarCatalogo() {
   for (const c of cats) {
     const ps = (porCat.get(c) || []).sort((x, y) => peso(x) - peso(y));
     if (c === 'aceite' && estado.marca === 'todas' && (!estado.busqueda || norm('aceite').includes(norm(estado.busqueda)))) {
-      html += ps.length ? seccion(c, ps, au).replace(/(<\/div>)/, `$1${tarjetaAceite(au)}`) : `<div class="mb-3 mt-8"><h2 class="font-display text-xl font-bold">${esc(nombreCat(c))}</h2></div>${tarjetaAceite(au)}`;
+      const extra = (au && !estado.busqueda ? bloqueAceites(au) : '') + tarjetaAceite(au);
+      html += ps.length ? seccion(c, ps, au).replace(/(<\/div>)/, `$1${extra}`) : `<div class="mb-3 mt-8"><h2 class="font-display text-xl font-bold">${esc(nombreCat(c))}</h2></div>${extra}`;
       continue;
     }
     if (ps.length) html += seccion(c, ps, au);
