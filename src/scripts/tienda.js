@@ -5,15 +5,26 @@ import DATOS from '../data/vehiculos.json';
 // Categorías (orden en pantalla). "service": entra en "Armá tu service".
 // ------------------------------------------------------------
 const CATEGORIAS = [
-  { id: 'aceite', nombre: 'Aceites', service: false },
+  { id: 'aceite', nombre: 'Aceites de motor', service: false },
   { id: 'filtro-aceite', nombre: 'Filtros de aceite', service: true },
   { id: 'filtro-aire', nombre: 'Filtros de aire', service: true },
   { id: 'filtro-habitaculo', nombre: 'Filtros de habitáculo', service: true },
   { id: 'filtro-combustible', nombre: 'Filtros de combustible', service: true },
-  { id: 'distribucion', nombre: 'Distribuciones', service: false },
-  { id: 'kit-accesorios', nombre: 'Kits y tensores', service: false },
+  { id: 'kit-filtros', nombre: 'Kits de filtros', service: false },
+  { id: 'filtro-transmision', nombre: 'Filtros de caja automática', service: false },
+  { id: 'filtro-otros', nombre: 'Otros filtros', service: false },
+  { id: 'correas', nombre: 'Correas', service: false },
+  { id: 'distribucion', nombre: 'Kits de distribución', service: false },
+  { id: 'kit-accesorios', nombre: 'Tensores y accesorios', service: false },
   { id: 'bomba-agua', nombre: 'Bombas de agua y termostatos', service: false },
+  { id: 'aceite-transmision', nombre: 'Aceites de caja y diferencial', service: false },
+  { id: 'refrigerante', nombre: 'Refrigerantes', service: false },
+  { id: 'lubricantes-otros', nombre: 'Grasas y otros lubricantes', service: false },
 ];
+// Líneas que se comparan lado a lado (repuesto Renault vs alternativa Motrio)
+const LINEAS_COMPARABLES = ['Original', 'Motrio'];
+// Cuántos productos se muestran por categoría antes de "Ver más"
+const POR_PAGINA = { todas: 6, una: 36 };
 const nombreCat = (id) => CATEGORIAS.find((c) => c.id === id)?.nombre ?? id;
 
 const ICONOS = {
@@ -25,11 +36,18 @@ const ICONOS = {
   distribucion: '<circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/><path d="M7 9h10M7 15h10"/>',
   'kit-accesorios': '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
   'bomba-agua': '<path d="M12 3c-3 4-5 7-5 10a5 5 0 0 0 10 0c0-3-2-6-5-10z"/>',
+  'kit-filtros': '<rect x="3" y="7" width="7" height="12" rx="1.5"/><rect x="14" y="7" width="7" height="12" rx="1.5"/><path d="M3 11h7M14 11h7"/>',
+  'filtro-transmision': '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>',
+  'filtro-otros': '<rect x="7" y="4" width="10" height="16" rx="5"/><path d="M7 12h10"/>',
+  correas: '<circle cx="6" cy="7" r="3"/><circle cx="18" cy="7" r="3"/><circle cx="12" cy="18" r="3"/><path d="M3.5 8.5 9.5 18M20.5 8.5 14.5 18M6 4h12"/>',
+  'aceite-transmision': '<path d="M7 8h7l3 3v9H7z"/><path d="M9 8V5h3v3"/><circle cx="12" cy="15" r="2"/>',
+  refrigerante: '<path d="M12 3v18M5 7l14 10M19 7 5 17"/>',
+  'lubricantes-otros': '<path d="M8 21h8M10 21V11h4v10M9 11l1-6h4l1 6"/>',
 };
 const icono = (cat, clase = 'h-6 w-6') =>
   `<svg viewBox="0 0 24 24" class="${clase}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONOS[cat] ?? ICONOS['filtro-aceite']}</svg>`;
 
-// Producto especial: aceite (aún sin catálogo de aceites)
+// Producto especial: aceite a recomendar (para quien no sabe cuál lleva su motor)
 const ACEITE_CONSULTA = {
   codigo: 'ACEITE',
   nombre: 'Aceite de motor recomendado para mi auto',
@@ -37,6 +55,7 @@ const ACEITE_CONSULTA = {
   linea: 'A confirmar',
   aplica: [],
   detalle: 'Te recomendamos viscosidad y cantidad según tu motor',
+  precio: null,
 };
 
 // ------------------------------------------------------------
@@ -45,7 +64,16 @@ const ACEITE_CONSULTA = {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// Sinónimos para buscar por marca de auto (las listas usan abreviaturas distintas)
+const SINONIMOS = [
+  ['vw', 'volkswagen', 'volks'], ['mb', 'mercedes', 'benz', 'mercedes-benz'], ['chevrolet', 'chevr', 'chev', 'gm', 'chevy'],
+  ['renault', 'ren'], ['peugeot', 'peug'], ['citroen', 'citr'], ['mitsubishi', 'mitsub'], ['habitaculo', 'cabina', 'habit', 'polen'],
+  ['combustible', 'comb', 'nafta', 'gasoil'], ['distribucion', 'dist'],
+];
+const alternativas = (w) => SINONIMOS.find((g) => g.includes(w)) ?? [w];
 const guardar = (k, v) => { try { localStorage.setItem('garaje.' + k, JSON.stringify(v)); } catch {} };
+const PESOS = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+const plata = (n) => PESOS.format(n);
 const leer = (k, d) => { try { return JSON.parse(localStorage.getItem('garaje.' + k)) ?? d; } catch { return d; } };
 
 function parseCSV(texto) {
@@ -90,8 +118,12 @@ async function cargarCatalogo() {
       linea: p.linea || 'Original',
       aplica: (p.aplica || '').split(/[;|]/).map((x) => x.trim().toUpperCase()).filter(Boolean),
       detalle: p.detalle || '',
+      vehiculo: p.vehiculo || '',
+      precio: Number(String(p.precio || '').replace(/[^\d.]/g, '')) || null,
       foto: p.foto || '',
-    }));
+    }))
+    .map((p) => ({ ...p, _cod: norm(p.codigo).replace(/[\s.\-/]/g, ''), _txt: norm(`${p.nombre} ${p.detalle} ${p.vehiculo} ${p.linea} ${nombreCat(p.categoria)}`) }));
+
 }
 
 // ------------------------------------------------------------
@@ -114,6 +146,8 @@ let catalogo = [];
 const estado = {
   auto: leer('auto', null), // { marca, modelo, anio, version: índice | 'ns' }
   categoria: 'todas',
+  marca: 'todas',
+  limites: {}, // categoría → cuántos se muestran (para "Ver más")
   busqueda: '',
   carrito: leer('carrito', []), // [{ codigo, cant }]
   preferencia: leer('preferencia', 'Original'),
@@ -205,6 +239,7 @@ function setAuto(cambios) {
   }
   guardar('auto', estado.auto);
   estado.busqueda = '';
+  estado.limites = {};
   $('#buscar').value = '';
   pintarTodo();
   if (autoActual()) $('#selector').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -213,14 +248,19 @@ function setAuto(cambios) {
 // ------------------------------------------------------------
 // Armá tu service
 // ------------------------------------------------------------
+// Prioridad: la línea preferida (Original / Motrio); si no hay, la otra; si no, la opción con precio más barata.
 function elegirParaService(au) {
   const pref = estado.preferencia;
+  const otra = pref === 'Original' ? 'Motrio' : 'Original';
   return CATEGORIAS.filter((c) => c.service).map((c) => {
     const ops = catalogo.filter((p) => p.categoria === c.id && productoAplica(p, au.etiquetas));
-    const elegido = ops.find((p) => p.linea === pref) || ops[0];
+    const conPrecio = ops.filter((p) => p.precio).sort((x, y) => x.precio - y.precio);
+    const elegido = ops.find((p) => p.linea === pref) || ops.find((p) => p.linea === otra) || conPrecio[0] || ops[0];
     return { cat: c, producto: elegido };
   });
 }
+
+const insignia = (linea) => `<span class="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase ${linea === 'Motrio' ? 'bg-ambar text-fondo' : 'bg-texto text-fondo'}">${esc(linea)}</span>`;
 
 function pintarService() {
   const box = $('#service');
@@ -229,6 +269,8 @@ function pintarService() {
   box.classList.remove('hidden');
   const items = elegirParaService(au);
   const disponibles = items.filter((i) => i.producto);
+  const total = disponibles.reduce((s, i) => s + (i.producto.precio || 0), 0);
+  const sinPrecio = disponibles.some((i) => !i.producto.precio);
   box.innerHTML = `
     <div class="fade-in overflow-hidden rounded-3xl border border-ambar/25 bg-gradient-to-br from-[#221a0f] via-panel to-panel text-texto">
       <div class="grid gap-6 p-5 sm:p-7 md:grid-cols-[1fr_1.3fr] md:items-center">
@@ -246,7 +288,7 @@ function pintarService() {
               <li class="flex items-center gap-3 rounded-xl ${producto ? 'bg-white/[.06]' : 'bg-white/[.03] opacity-60'} px-3 py-2.5">
                 <span class="text-ambar">${icono(cat.id, 'h-5 w-5')}</span>
                 <span class="flex-1 text-sm">${esc(cat.nombre.replace('Filtros', 'Filtro'))}</span>
-                ${producto ? `<span class="font-mono text-xs text-white/60">${esc(producto.codigo)}</span><span class="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase ${producto.linea === 'Motrio' ? 'bg-ambar text-fondo' : 'bg-texto text-fondo'}">${esc(producto.linea)}</span>`
+                ${producto ? `<span class="hidden font-mono text-xs text-white/60 sm:inline">${esc(producto.codigo)}</span>${insignia(producto.linea)}<span class="w-20 text-right text-sm font-semibold">${producto.precio ? plata(producto.precio) : 'Consultar'}</span>`
                   : '<span class="text-xs text-white/60">Consultar</span>'}
               </li>`).join('')}
             <li class="flex items-center gap-3 rounded-xl bg-white/[.06] px-3 py-2.5">
@@ -255,7 +297,8 @@ function pintarService() {
               <span class="text-xs text-white/60">Te lo recomendamos</span>
             </li>
           </ul>
-          <button id="agregar-service" class="btn-ambar mt-4 w-full py-3 text-base">Agregar service completo (${disponibles.length + 1})</button>
+          ${total ? `<p class="mt-3 text-right text-sm text-white/70">Filtros: <b class="text-base text-texto">${plata(total)}</b>${sinPrecio ? ' + lo que se consulta' : ''} · aceite aparte</p>` : ''}
+          <button id="agregar-service" class="btn-ambar mt-3 w-full py-3 text-base">Agregar service completo (${disponibles.length + 1})</button>
         </div>
       </div>
     </div>`;
@@ -273,36 +316,51 @@ function pintarService() {
 // ------------------------------------------------------------
 // Catálogo
 // ------------------------------------------------------------
-function productosVisibles() {
+// Productos según búsqueda o auto (sin filtrar por marca ni categoría)
+function productosBase() {
   const au = autoActual();
   if (estado.busqueda) {
-    const q = norm(estado.busqueda).replace(/\s+/g, '');
+    const q = norm(estado.busqueda).replace(/[\s.\-/]/g, '');
     const palabras = norm(estado.busqueda).split(/\s+/).filter(Boolean);
-    return catalogo.filter((p) => {
-      const texto = norm(`${p.nombre} ${p.detalle} ${p.linea} ${nombreCat(p.categoria)}`);
-      return norm(p.codigo).includes(q) || palabras.every((w) => texto.includes(w));
-    });
+    const grupos = palabras.map(alternativas);
+    return catalogo.filter((p) => (q.length >= 2 && p._cod.includes(q)) || grupos.every((g) => g.some((w) => p._txt.includes(w))));
   }
   return au ? catalogo.filter((p) => productoAplica(p, au.etiquetas)) : catalogo;
 }
 
-function pintarCategorias(lista) {
-  const presentes = new Set(lista.map((p) => p.categoria));
-  const cats = [{ id: 'todas', nombre: 'Todo' }, ...CATEGORIAS.filter((c) => presentes.has(c.id) || c.id === 'aceite')];
+function pintarFiltros(base) {
+  // Marcas presentes en lo que se está viendo (más frecuentes primero)
+  const cuenta = new Map();
+  for (const p of base) cuenta.set(p.linea, (cuenta.get(p.linea) || 0) + 1);
+  const lineas = [...cuenta.entries()].sort((x, y) => y[1] - x[1]).map(([l]) => l);
+  if (estado.marca !== 'todas' && !cuenta.has(estado.marca)) estado.marca = 'todas';
+  const porMarca = estado.marca === 'todas' ? base : base.filter((p) => p.linea === estado.marca);
+
+  const presentes = new Set(porMarca.map((p) => p.categoria));
+  const cats = [{ id: 'todas', nombre: 'Todo' }, ...CATEGORIAS.filter((c) => presentes.has(c.id) || (c.id === 'aceite' && estado.marca === 'todas'))];
   if (!cats.some((c) => c.id === estado.categoria)) estado.categoria = 'todas';
   $('#categorias').innerHTML = cats.map((c) => `<button class="chip" data-cat="${c.id}" aria-pressed="${estado.categoria === c.id}">${esc(c.nombre)}</button>`).join('');
-  $('#categorias').querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => {
-    estado.categoria = b.dataset.cat; pintarCatalogo();
-  }));
+
+  const marcasBox = $('#marcas');
+  marcasBox.classList.toggle('hidden', lineas.length < 2);
+  marcasBox.innerHTML = `<span class="shrink-0 text-xs font-semibold uppercase tracking-[.15em] text-gris">Marca</span>` +
+    [['todas', 'Todas'], ...lineas.map((l) => [l, l])].map(([v, t]) => `<button class="chip px-3 py-1 text-xs" data-marca="${esc(v)}" aria-pressed="${estado.marca === v}">${esc(t)}${v !== 'todas' ? ` <span class="opacity-60">${cuenta.get(v)}</span>` : ''}</button>`).join('');
+  return porMarca;
 }
 
 function cantidadEn(codigo) { return estado.carrito.find((i) => i.codigo === codigo)?.cant ?? 0; }
+
+const precioHtml = (p, clase = 'text-lg') => p.precio
+  ? `<p class="font-display ${clase} font-bold text-texto">${plata(p.precio)}</p>`
+  : `<p class="text-sm font-semibold text-gris">Precio a consultar</p>`;
 
 function tarjeta(p, au) {
   const cant = cantidadEn(p.codigo);
   const motores = au?.noSe
     ? au.versiones.filter((v) => productoAplica(p, etiquetasVersion(au.modelo, v))).map((v) => v.motor || v.nombre)
     : null;
+  // Los Original/Motrio vienen de la tabla de aplicaciones Renault; el resto se vinculó leyendo la descripción.
+  const aproximado = au && !estado.busqueda && !LINEAS_COMPARABLES.includes(p.linea);
   return `
   <article class="card fade-in flex flex-col p-4 transition hover:border-white/20 hover:shadow-sm">
     <div class="flex items-start gap-3">
@@ -310,14 +368,20 @@ function tarjeta(p, au) {
         ${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : icono(p.categoria, 'h-7 w-7')}
       </div>
       <div class="min-w-0 flex-1">
-        <span class="inline-block rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${p.linea === 'Motrio' ? 'bg-ambar text-fondo' : 'bg-texto text-fondo'}">${esc(p.linea)}</span>
+        ${insignia(p.linea)}
         <h3 class="mt-1 font-semibold leading-snug">${esc(p.nombre)}</h3>
         <p class="font-mono text-xs text-gris">Cód. ${esc(p.codigo)}</p>
       </div>
     </div>
-    <p class="mt-3 text-sm text-gris"><span class="font-medium text-texto/80">Aplica:</span> ${esc(p.detalle)}</p>
+    ${p.vehiculo ? `<p class="mt-3 line-clamp-3 text-sm text-texto/90" title="${esc(p.vehiculo)}"><span class="font-medium text-ambar">Sirve para:</span> ${esc(p.vehiculo)}</p>` : ''}
+    ${(() => {
+      const extra = p.vehiculo ? p.detalle.replace(p.vehiculo, '').replace(/(\s*·\s*)+/g, ' · ').replace(/^\s*·\s*|\s*·\s*$/g, '') : p.detalle;
+      return extra ? `<p class="${p.vehiculo ? 'mt-1 text-xs' : 'mt-3 text-sm'} line-clamp-2 text-gris" title="${esc(extra)}">${p.vehiculo ? '' : `<span class="font-medium text-texto/80">${LINEAS_COMPARABLES.includes(p.linea) ? 'Aplica:' : 'Detalle:'}</span> `}${esc(extra)}</p>` : '';
+    })()}
     ${motores ? `<p class="mt-1 text-xs font-medium text-ambar">Para tu ${esc(au.modelo.modelo)} con motor ${esc(motores.join(' / '))}</p>` : ''}
+    ${aproximado ? `<p class="mt-1 text-xs text-ambar/90">Compatibilidad estimada: confirmala con nosotros antes de comprar.</p>` : ''}
     <div class="mt-auto pt-4">
+      <div class="mb-3">${precioHtml(p)}</div>
       ${cant
         ? `<div class="flex items-center justify-between rounded-xl bg-fondo p-1">
              <button data-menos="${esc(p.codigo)}" class="grid h-9 w-9 place-items-center rounded-lg bg-panel font-bold shadow-sm" aria-label="Quitar uno">−</button>
@@ -332,51 +396,68 @@ function tarjeta(p, au) {
 function tarjetaAceite(au) {
   const cant = cantidadEn(ACEITE_CONSULTA.codigo);
   return `
-  <article class="card fade-in flex flex-col justify-between gap-4 border-dashed p-5 sm:flex-row sm:items-center">
+  <article class="card fade-in mb-3 flex flex-col justify-between gap-4 border-dashed p-5 sm:flex-row sm:items-center">
     <div class="flex items-center gap-3">
       <span class="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-ambar-claro text-ambar">${icono('aceite', 'h-7 w-7')}</span>
       <div>
-        <h3 class="font-semibold">Aceite para ${au ? `tu ${esc(au.modelo.modelo)}` : 'tu auto'}</h3>
-        <p class="text-sm text-gris">Pronto con catálogo. Mientras, agregalo y te recomendamos viscosidad y litros según el motor.</p>
+        <h3 class="font-semibold">¿No sabés qué aceite lleva ${au ? `tu ${esc(au.modelo.modelo)}` : 'tu auto'}?</h3>
+        <p class="text-sm text-gris">Agregalo así y te recomendamos viscosidad y litros según el motor.</p>
       </div>
     </div>
     ${cant ? `<button data-menos="${ACEITE_CONSULTA.codigo}" class="btn-suave shrink-0">✓ En el pedido · quitar</button>`
-           : `<button data-mas="${ACEITE_CONSULTA.codigo}" class="btn-ambar shrink-0">Agregar aceite</button>`}
+           : `<button data-mas="${ACEITE_CONSULTA.codigo}" class="btn-ambar shrink-0">Que me lo recomienden</button>`}
   </article>`;
 }
 
+const verMas = (cat, quedan) => quedan > 0
+  ? `<button data-ver-mas="${cat}" class="btn-suave mt-3 w-full">Ver ${Math.min(quedan, POR_PAGINA.una)} más <span class="font-normal text-gris">(quedan ${quedan})</span></button>`
+  : '';
+
 function seccion(cat, productos, au) {
-  const orig = productos.filter((p) => p.linea !== 'Motrio');
+  const limite = estado.limites[cat] ?? (estado.categoria === 'todas' ? POR_PAGINA.todas : POR_PAGINA.una);
+  const orig = productos.filter((p) => p.linea === 'Original');
   const motrio = productos.filter((p) => p.linea === 'Motrio');
   const comparar = au && orig.length && motrio.length;
-  const titulo = `<div class="mb-3 mt-8 flex items-baseline justify-between"><h2 class="font-display text-xl font-bold">${esc(nombreCat(cat))}</h2><span class="text-xs text-gris">${productos.length} ${productos.length === 1 ? 'opción' : 'opciones'}</span></div>`;
+  const titulo = `<div class="mb-3 mt-8 flex items-baseline justify-between gap-3"><h2 class="font-display text-xl font-bold">${esc(nombreCat(cat))}</h2><span class="shrink-0 text-xs text-gris">${productos.length.toLocaleString('es-AR')} ${productos.length === 1 ? 'opción' : 'opciones'}</span></div>`;
+  let html = titulo;
+  let resto = productos;
   if (comparar) {
     const col = (t, sub, ps) => `<div><p class="mb-2 text-xs font-semibold uppercase tracking-[.15em] text-gris">${t} <span class="font-normal normal-case tracking-normal">· ${sub}</span></p><div class="grid gap-3">${ps.map((p) => tarjeta(p, au)).join('')}</div></div>`;
-    return `${titulo}<div class="grid gap-4 rounded-2xl bg-linea/40 p-3 sm:grid-cols-2 sm:p-4">${col('Original', 'repuesto de fábrica', orig)}${col('Motrio', 'alternativa económica', motrio)}</div>`;
+    html += `<div class="grid gap-4 rounded-2xl bg-linea/40 p-3 sm:grid-cols-2 sm:p-4">${col('Original', 'repuesto de fábrica', orig)}${col('Motrio', 'alternativa económica', motrio)}</div>`;
+    resto = productos.filter((p) => !LINEAS_COMPARABLES.includes(p.linea));
+    if (resto.length) html += `<p class="mb-2 mt-5 text-xs font-semibold uppercase tracking-[.15em] text-gris">Otras marcas</p>`;
   }
-  return `${titulo}<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">${productos.map((p) => tarjeta(p, au)).join('')}</div>`;
+  if (resto.length) html += `<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">${resto.slice(0, limite).map((p) => tarjeta(p, au)).join('')}</div>${verMas(cat, resto.length - limite)}`;
+  return html;
 }
+
+// Orden dentro de cada categoría: Original/Motrio primero, después con precio, después el resto.
+const peso = (p) => (LINEAS_COMPARABLES.includes(p.linea) ? 0 : p.precio ? 1 : 2);
 
 function pintarCatalogo() {
   const au = autoActual();
-  const lista = productosVisibles();
-  pintarCategorias(lista);
+  const base = productosBase();
+  const lista = pintarFiltros(base);
   const box = $('#resultados');
   let html = '';
 
   if (estado.busqueda) {
-    html += `<p class="mt-4 text-sm text-gris">${lista.length} resultado${lista.length === 1 ? '' : 's'} para “<b class="text-texto">${esc(estado.busqueda)}</b>” en todo el catálogo. <button id="limpiar-busqueda" class="font-medium text-ambar underline underline-offset-4">Limpiar</button></p>`;
+    html += `<p class="mt-4 text-sm text-gris">${lista.length.toLocaleString('es-AR')} resultado${lista.length === 1 ? '' : 's'} para “<b class="text-texto">${esc(estado.busqueda)}</b>” en todo el catálogo. <button id="limpiar-busqueda" class="font-medium text-ambar underline underline-offset-4">Limpiar</button></p>`;
   } else if (!au) {
-    html += `<p class="mt-4 text-sm text-gris">Mostrando todo el catálogo. Elegí tu auto arriba para ver solo lo compatible.</p>`;
+    html += `<p class="mt-4 text-sm text-gris">Mostrando todo el catálogo (${catalogo.length.toLocaleString('es-AR')} productos). Elegí tu auto arriba para ver solo lo compatible, o buscá por código.</p>`;
+  } else {
+    html += `<p class="mt-4 text-sm text-gris">Lo que encontramos para tu auto. ¿Buscás otra cosa? Usá el buscador (código, marca o modelo) o escribinos.</p>`;
   }
 
+  const porCat = new Map();
+  for (const p of lista) { if (!porCat.has(p.categoria)) porCat.set(p.categoria, []); porCat.get(p.categoria).push(p); }
   const cats = estado.categoria === 'todas' ? CATEGORIAS.map((c) => c.id) : [estado.categoria];
   for (const c of cats) {
-    if (c === 'aceite') {
-      if (!estado.busqueda || norm('aceite').includes(norm(estado.busqueda))) html += `<div class="mb-3 mt-8"><h2 class="font-display text-xl font-bold">Aceites</h2></div>${tarjetaAceite(au)}`;
+    const ps = (porCat.get(c) || []).sort((x, y) => peso(x) - peso(y));
+    if (c === 'aceite' && estado.marca === 'todas' && (!estado.busqueda || norm('aceite').includes(norm(estado.busqueda)))) {
+      html += ps.length ? seccion(c, ps, au).replace(/(<\/div>)/, `$1${tarjetaAceite(au)}`) : `<div class="mb-3 mt-8"><h2 class="font-display text-xl font-bold">${esc(nombreCat(c))}</h2></div>${tarjetaAceite(au)}`;
       continue;
     }
-    const ps = lista.filter((p) => p.categoria === c);
     if (ps.length) html += seccion(c, ps, au);
   }
 
@@ -407,14 +488,26 @@ function agregar(codigo, delta = 1, silencioso = false) {
   pintarCarrito();
 }
 
+function totales() {
+  let total = 0, sinPrecio = 0;
+  for (const i of estado.carrito) {
+    const p = productoPorCodigo(i.codigo);
+    if (!p) continue;
+    if (p.precio) total += p.precio * i.cant; else sinPrecio += i.cant;
+  }
+  return { total, sinPrecio };
+}
+
 function pintarContador(animar) {
   const n = estado.carrito.reduce((s, i) => s + i.cant, 0);
+  const { total } = totales();
   const c = $('#contador');
   c.textContent = n;
   c.classList.toggle('hidden', !n);
   if (animar) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
   $('#barra-cant').textContent = n;
   $('#barra-txt').textContent = n === 1 ? 'producto' : 'productos';
+  $('#barra-total').textContent = total ? `· ${plata(total)}` : '';
   $('#barra-pedido').classList.toggle('hidden', !n);
   $('#barra-pedido').classList.toggle('flex', !!n);
   $('#wa-flotante').classList.toggle('hidden', !!n);
@@ -436,6 +529,7 @@ function pintarCarrito() {
       <div class="min-w-0 flex-1">
         <p class="truncate text-sm font-semibold">${esc(p.nombre)}</p>
         <p class="font-mono text-[11px] text-gris">${p.codigo === 'ACEITE' ? 'A recomendar' : `${esc(p.linea)} · ${esc(p.codigo)}`}</p>
+        <p class="text-xs font-semibold ${p.precio ? 'text-texto' : 'text-gris'}">${p.precio ? `${plata(p.precio * cant)}${cant > 1 ? ` <span class="font-normal text-gris">(${plata(p.precio)} c/u)</span>` : ''}` : 'Precio a consultar'}</p>
       </div>
       <div class="flex items-center gap-1">
         <button data-menos="${esc(p.codigo)}" class="grid h-8 w-8 place-items-center rounded-lg bg-fondo font-bold" aria-label="Quitar uno">−</button>
@@ -444,6 +538,14 @@ function pintarCarrito() {
         <button data-quitar="${esc(p.codigo)}" class="ml-1 grid h-8 w-8 place-items-center rounded-lg text-gris transition hover:bg-red-500/15 hover:text-red-400" aria-label="Eliminar del pedido" title="Eliminar">${TACHO}</button>
       </div>
     </div>`).join('') +
+    (() => {
+      const { total, sinPrecio } = totales();
+      return `<div class="mt-3 rounded-xl border border-linea px-4 py-3">
+        <div class="flex items-baseline justify-between"><span class="text-sm text-gris">Total</span><span class="font-display text-2xl font-bold">${plata(total)}</span></div>
+        ${sinPrecio ? `<p class="mt-1 text-xs text-gris">+ ${sinPrecio} ${sinPrecio === 1 ? 'producto' : 'productos'} con precio a consultar.</p>` : ''}
+        <p class="mt-1 text-[11px] text-gris">Precios finales con IVA. Confirmamos stock por WhatsApp.</p>
+      </div>`;
+    })() +
     `<button data-vaciar class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-linea px-3 py-2.5 text-sm font-semibold text-gris transition hover:border-red-500/40 hover:text-red-400">${TACHO} Vaciar carrito</button>`;
 }
 
@@ -463,7 +565,7 @@ function linkWhatsApp(texto) {
 function armarMensaje() {
   const f = new FormData($('#form-pedido'));
   const au = autoActual();
-  const lineas = [`Hola ${CONFIG.nombre}! Quiero pedir cotización:`, ''];
+  const lineas = [`Hola ${CONFIG.nombre}! Quiero hacer este pedido:`, ''];
   if (au) lineas.push(`🚗 *Auto:* ${textoAuto(au)}`, '');
   lineas.push('*Pedido:*');
   for (const i of estado.carrito) {
@@ -471,8 +573,10 @@ function armarMensaje() {
     if (!p) continue;
     lineas.push(p.codigo === 'ACEITE'
       ? `• ${i.cant} x Aceite de motor (recomendame viscosidad y litros)`
-      : `• ${i.cant} x ${p.nombre} — ${p.linea} — cód. ${p.codigo}`);
+      : `• ${i.cant} x ${p.nombre} — ${p.linea} — cód. ${p.codigo} — ${p.precio ? `${plata(p.precio * i.cant)}${i.cant > 1 ? ` (${plata(p.precio)} c/u)` : ''}` : 'precio a consultar'}`);
   }
+  const { total, sinPrecio } = totales();
+  if (total) lineas.push('', `*Total web:* ${plata(total)}${sinPrecio ? ' + lo que hay que consultar' : ''}`);
   lineas.push('');
   const nombre = String(f.get('nombre') || '').trim();
   if (nombre) lineas.push(`*Nombre:* ${nombre}`);
@@ -523,7 +627,7 @@ export async function iniciar() {
   let t;
   $('#buscar').addEventListener('input', (e) => {
     clearTimeout(t);
-    t = setTimeout(() => { estado.busqueda = e.target.value.trim(); estado.categoria = 'todas'; pintarService(); pintarCatalogo(); }, 150);
+    t = setTimeout(() => { estado.busqueda = e.target.value.trim(); estado.categoria = 'todas'; estado.limites = {}; pintarService(); pintarCatalogo(); }, 200);
   });
 
   // Botones + / − en todo el documento
@@ -532,6 +636,17 @@ export async function iniciar() {
     const menos = e.target.closest('[data-menos]');
     if (mas) agregar(mas.dataset.mas, 1);
     if (menos) agregar(menos.dataset.menos, -1);
+    const cat = e.target.closest('[data-cat]');
+    if (cat) { estado.categoria = cat.dataset.cat; estado.limites = {}; pintarCatalogo(); }
+    const marca = e.target.closest('[data-marca]');
+    if (marca) { estado.marca = marca.dataset.marca; estado.limites = {}; pintarCatalogo(); }
+    const vm = e.target.closest('[data-ver-mas]');
+    if (vm) {
+      const c = vm.dataset.verMas;
+      const actual = estado.limites[c] ?? (estado.categoria === 'todas' ? POR_PAGINA.todas : POR_PAGINA.una);
+      estado.limites[c] = actual + POR_PAGINA.una;
+      pintarCatalogo();
+    }
     const quitar = e.target.closest('[data-quitar]');
     if (quitar) agregar(quitar.dataset.quitar, -cantidadEn(quitar.dataset.quitar));
     if (e.target.closest('[data-vaciar]') && confirm('¿Vaciar todo el pedido?')) {
@@ -540,6 +655,7 @@ export async function iniciar() {
     }
   });
 
+  $('#buscar-otro')?.addEventListener('click', () => { const b = $('#buscar'); b.scrollIntoView({ block: 'center' }); b.focus(); });
   $('#abrir-carrito').addEventListener('click', abrirCarrito);
   $('#barra-pedido').addEventListener('click', abrirCarrito);
   $('#carrito').querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', cerrarCarrito));

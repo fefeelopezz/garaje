@@ -45,6 +45,7 @@ const pasos = [['sel-marca', 'Marca'], ['sel-modelo', 'Modelo'], ['sel-anio', 'A
           <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-ambar" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
           Elegí tu auto para ver solo lo compatible. Mientras, abajo tenés el catálogo completo.
         </p>
+        <p class="mt-1 px-1 text-sm text-gris">¿Tu auto es de otra marca? <button type="button" id="buscar-otro" class="font-medium text-ambar underline underline-offset-4">Buscalo por modelo</button> (ej. “Gol 1.6”, “Hilux 3.0”, “Ranger”).</p>
       </div>
 
       <div id="selector-cerrado" class="hidden">
@@ -66,7 +67,10 @@ const pasos = [['sel-marca', 'Marca'], ['sel-modelo', 'Modelo'], ['sel-anio', 'A
     <section id="service" class="mt-6 hidden"></section>
 
     <!-- CATEGORÍAS -->
-    <nav id="categorias" class="sticky top-[68px] z-20 -mx-4 mt-8 flex gap-2 overflow-x-auto bg-fondo/90 px-4 py-3 backdrop-blur [scrollbar-width:none]"></nav>
+    <div class="sticky top-[68px] z-20 -mx-4 mt-8 bg-fondo/90 px-4 backdrop-blur">
+      <nav id="categorias" class="flex gap-2 overflow-x-auto py-3 [scrollbar-width:none]"></nav>
+      <div id="marcas" class="hidden flex items-center gap-2 overflow-x-auto pb-3 [scrollbar-width:none]"></div>
+    </div>
 
     <!-- RESULTADOS -->
     <section id="resultados" class="mt-2"></section>
@@ -76,7 +80,7 @@ const pasos = [['sel-marca', 'Marca'], ['sel-modelo', 'Modelo'], ['sel-anio', 'A
 
   <!-- BOTÓN FLOTANTE DE PEDIDO -->
   <button id="barra-pedido" class="fixed inset-x-4 bottom-4 z-30 hidden items-center justify-between rounded-2xl border border-linea bg-panel-2 px-5 py-4 text-texto shadow-2xl shadow-black/50 transition hover:bg-linea sm:left-auto sm:right-6 sm:w-80">
-    <span class="text-sm"><b id="barra-cant">0</b> <span id="barra-txt">productos</span> en tu pedido</span>
+    <span class="text-sm"><b id="barra-cant">0</b> <span id="barra-txt">productos</span> <b id="barra-total" class="text-ambar"></b></span>
     <span class="text-sm font-semibold text-ambar">Ver pedido →</span>
   </button>
 
@@ -87,7 +91,7 @@ const pasos = [['sel-marca', 'Marca'], ['sel-modelo', 'Modelo'], ['sel-anio', 'A
       <div class="flex items-center justify-between border-b border-linea px-5 py-4">
         <div>
           <h2 id="carrito-titulo" class="font-display text-xl font-bold">Tu pedido</h2>
-          <p class="text-xs text-gris">Te respondemos con precio y disponibilidad.</p>
+          <p class="text-xs text-gris">Lo mandás por WhatsApp y te confirmamos stock.</p>
         </div>
         <button data-cerrar class="grid h-10 w-10 place-items-center rounded-xl hover:bg-linea" aria-label="Cerrar">
           <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
@@ -128,7 +132,7 @@ const pasos = [['sel-marca', 'Marca'], ['sel-modelo', 'Modelo'], ['sel-anio', 'A
         <p id="aviso-wa" class="mb-2 hidden rounded-lg bg-ambar-claro px-3 py-2 text-xs text-ambar"></p>
         <button id="enviar-pedido" class="btn w-full bg-[#25D366] py-3.5 text-base text-white hover:bg-[#1fb457] disabled:opacity-40">
           <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor"><path d="M12 .2A11.8 11.8 0 0 0 1.8 17.9L.1 24l6.3-1.6A11.8 11.8 0 1 0 12 .2z"/></svg>
-          Pedir cotización por WhatsApp
+          Enviar pedido por WhatsApp
         </button>
       </div>
     </aside>
