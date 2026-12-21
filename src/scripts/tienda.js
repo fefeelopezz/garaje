@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
 import DATOS from '../data/vehiculos.json';
+import AUTOS from '../data/autos.json'; // marcas/modelos que aparecen en las aplicaciones de los filtros
 
 // ------------------------------------------------------------
 // Categorías (orden en pantalla). "service": entra en "Armá tu service".
@@ -117,19 +118,37 @@ async function cargarCatalogo() {
       categoria: p.categoria || 'otros',
       linea: p.linea || 'Original',
       aplica: (p.aplica || '').split(/[;|]/).map((x) => x.trim().toUpperCase()).filter(Boolean),
-      detalle: p.detalle || '',
+      detalle: p.detalle || p.tipo || '',
       vehiculo: p.vehiculo || '',
+      tipo: p.tipo || '',
+      segmento: p.segmento || '',
+      equivale: p.equivale || '',
       precio: Number(String(p.precio || '').replace(/[^\d.]/g, '')) || null,
       foto: p.foto || '',
     }))
-    .map((p) => ({ ...p, _cod: norm(p.codigo).replace(/[\s.\-/]/g, ''), _txt: norm(`${p.nombre} ${p.detalle} ${p.vehiculo} ${p.linea} ${nombreCat(p.categoria)} ${p.aplica.join(' ').replace(/:/g, ' ')}`) }));
+    .map((p) => ({ ...p, _cod: norm(p.codigo).replace(/[\s.\-/]/g, ''), _txt: norm(`${p.nombre} ${p.tipo} ${p.detalle} ${p.vehiculo} ${p.equivale} ${p.linea} ${p.segmento} ${nombreCat(p.categoria)} ${p.aplica.join(' ').replace(/:/g, ' ')}`) }));
 
 }
 
 // ------------------------------------------------------------
 // Vehículos
 // ------------------------------------------------------------
-const marcas = DATOS.marcas;
+// Marcas: las de la tabla detallada (con año y motor) + las que salen de las aplicaciones de los filtros.
+const MAYUS = (t) => norm(t).toUpperCase();
+const primeraPalabra = (t) => MAYUS(t).split(/[\s(]/)[0];
+const palabras = (t) => MAYUS(t).split(/[^A-Z0-9]+/).filter(Boolean);
+const marcas = (() => {
+  const nombres = [...new Set([...DATOS.marcas.map((m) => m.marca), ...Object.keys(AUTOS)])].sort((x, y) => x.localeCompare(y, 'es'));
+  return nombres.map((marca) => {
+    const det = DATOS.marcas.find((m) => m.marca === marca)?.modelos ?? [];
+    const yaEstan = new Set(det.flatMap((m) => palabras(m.modelo)));
+    const gen = Object.entries(AUTOS[marca] ?? {})
+      .filter(([k]) => !yaEstan.has(primeraPalabra(k)))
+      .map(([k, d]) => ({ clave: `G:${k}`, modelo: d.nombre, generico: true, base: `V:${MAYUS(marca)}:${MAYUS(k)}`, cils: d.cils }));
+    const modelos = [...det, ...gen].sort((x, y) => x.modelo.localeCompare(y.modelo, 'es', { numeric: true }));
+    return { marca, modelos };
+  }).filter((m) => m.modelos.length);
+})();
 const buscarModelo = (marca, clave) => marcas.find((m) => m.marca === marca)?.modelos.find((m) => m.clave === clave);
 const etiquetasVersion = (modelo, v) => {
   const t = [modelo.clave, v.comb === 'diesel' ? 'DIESEL' : 'NAFTA'];
@@ -138,6 +157,16 @@ const etiquetasVersion = (modelo, v) => {
 };
 const nombreVersion = (v) => `${v.nombre}${v.motor ? ` (${v.motor})` : ''}${v.comb === 'diesel' ? ' · diésel' : ''}`;
 const productoAplica = (p, etiquetas) => p.aplica.some((a) => etiquetas.includes(a));
+// ¿El producto le va al auto elegido?
+function aplicaA(p, au) {
+  if (au.generico) {
+    const base = au.modelo.base;
+    return p.aplica.some((a) => a === base || (au.cil ? a === `${base}:${au.cil}` : a.startsWith(base + ':')));
+  }
+  if (productoAplica(p, au.etiquetas)) return true;
+  // aplicaciones de las listas de filtros (MANN, WIX, Mahle...) para este modelo y cilindrada
+  return p.aplica.some((a) => au.genericas.includes(a) || (au.genericasTodas && au.genericas.some((g) => a.startsWith(g + ':'))));
+}
 
 // ------------------------------------------------------------
 // Estado
@@ -155,19 +184,30 @@ const estado = {
 
 function autoActual() {
   const a = estado.auto;
-  if (!a?.marca || !a.modelo || !a.anio || a.version == null) return null;
+  if (!a?.marca || !a.modelo || a.version == null) return null;
   const modelo = buscarModelo(a.marca, a.modelo);
   if (!modelo) return null;
+  if (modelo.generico) {
+    const cil = a.version === 'todas' ? null : a.version;
+    return { ...a, modelo, generico: true, cil, noSe: false, versiones: [] };
+  }
+  if (!a.anio) return null;
   const versionesAnio = modelo.versiones.filter((v) => a.anio >= v.desde && a.anio <= v.hasta);
+  // modelos de las listas de filtros que corresponden a este modelo de la tabla detallada (ej. "Duster Oroch" → DUSTER, OROCH)
+  const claves = Object.keys(AUTOS[a.marca] ?? {});
+  const bases = palabras(modelo.modelo).filter((w) => claves.includes(w)).map((w) => `V:${MAYUS(a.marca)}:${w}`);
+  const cilDe = (v) => v.nombre.match(/\d\.\d/)?.[0];
   if (a.version === 'ns') {
-    return { ...a, modelo, versiones: versionesAnio, noSe: true, etiquetas: [...new Set(versionesAnio.flatMap((v) => etiquetasVersion(modelo, v)))] };
+    return { ...a, modelo, versiones: versionesAnio, noSe: true, etiquetas: [...new Set(versionesAnio.flatMap((v) => etiquetasVersion(modelo, v)))], genericas: bases, genericasTodas: true };
   }
   const v = modelo.versiones[a.version];
   if (!v) return null;
-  return { ...a, modelo, versiones: [v], v, noSe: false, etiquetas: etiquetasVersion(modelo, v) };
+  const cil = cilDe(v);
+  return { ...a, modelo, versiones: [v], v, noSe: false, etiquetas: etiquetasVersion(modelo, v), genericas: cil ? bases.flatMap((b) => [b, `${b}:${cil}`]) : bases, genericasTodas: !cil };
 }
 
 function textoAuto(au) {
+  if (au.generico) return `${au.marca} ${au.modelo.modelo}${au.cil ? ` ${au.cil}` : ' (motor a confirmar)'}`;
   return `${au.marca} ${au.modelo.modelo} ${au.anio}${au.noSe ? ' · motor a confirmar' : ` · ${nombreVersion(au.v)}`}`;
 }
 
@@ -190,6 +230,18 @@ function pintarSelector() {
   sModelo.value = a.modelo || '';
 
   const modelo = marca && buscarModelo(a.marca, a.modelo);
+  if (modelo?.generico) {
+    // Modelos de las listas de filtros: sin año; el motor es la cilindrada que figura en las aplicaciones
+    sAnio.disabled = true;
+    opciones(sAnio, [], 'No hace falta');
+    sMotor.disabled = false;
+    opciones(sMotor, [...modelo.cils.map((c) => [c, `${c} L`]), ['todas', 'No sé / todas las versiones']], 'Elegí');
+    sMotor.value = a.version ?? '';
+    $('#no-se-motor').classList.add('hidden');
+    $('#ayuda-motor').classList.remove('hidden');
+    $('#ayuda-motor').textContent = 'Si no sabés la cilindrada, elegí "No sé" y te mostramos todo lo de ese modelo.';
+    return pintarSelectorCerrado();
+  }
   sAnio.disabled = !modelo;
   let anios = [];
   if (modelo) {
@@ -210,12 +262,18 @@ function pintarSelector() {
   ayuda.classList.toggle('hidden', versiones.length < 2);
   ayuda.textContent = versiones.length >= 2 ? 'Está en la cédula verde o en el manual.' : '';
 
+  pintarSelectorCerrado();
+}
+
+function pintarSelectorCerrado() {
   const au = autoActual();
   $('#selector-abierto').classList.toggle('hidden', !!au);
   $('#selector-cerrado').classList.toggle('hidden', !au);
   if (au) {
-    $('#auto-texto').textContent = `${au.marca} ${au.modelo.modelo} ${au.anio}`;
-    $('#auto-sub').innerHTML = au.noSe
+    $('#auto-texto').textContent = au.generico ? `${au.marca} ${au.modelo.modelo}` : `${au.marca} ${au.modelo.modelo} ${au.anio}`;
+    $('#auto-sub').innerHTML = au.generico
+      ? `${au.cil ? `Motor ${esc(au.cil)} L` : 'Todas las versiones'} <span class="text-ambar">· compatibilidad según las listas de los fabricantes, confirmala con nosotros</span>`
+      : au.noSe
       ? `Motor sin confirmar: te mostramos lo de todas sus versiones (${au.versiones.map((v) => esc(nombreVersion(v))).join(', ')}).`
       : esc(nombreVersion(au.v)) + (au.v.supuesto ? ' <span class="text-ambar">· verificá con nosotros</span>' : '');
   }
@@ -228,12 +286,15 @@ function setAuto(cambios) {
   const marca = marcas.find((m) => m.marca === a.marca);
   if (marca && !a.modelo && marca.modelos.length === 1) a.modelo = marca.modelos[0].clave;
   const modelo = marca && buscarModelo(a.marca, a.modelo);
-  if (modelo && !a.anio) {
+  if (modelo?.generico) {
+    a.anio = null;
+    if (a.version == null && !modelo.cils.length) a.version = 'todas';
+  } else if (modelo && !a.anio) {
     const min = Math.min(...modelo.versiones.map((v) => v.desde));
     const max = Math.max(...modelo.versiones.map((v) => v.hasta));
     if (min === max) a.anio = min;
   }
-  if (modelo && a.anio && a.version == null) {
+  if (modelo && !modelo.generico && a.anio && a.version == null) {
     const vs = modelo.versiones.map((v, i) => [i, v]).filter(([, v]) => a.anio >= v.desde && a.anio <= v.hasta);
     if (vs.length === 1) a.version = vs[0][0];
   }
@@ -253,7 +314,7 @@ function elegirParaService(au) {
   const pref = estado.preferencia;
   const otra = pref === 'Original' ? 'Motrio' : 'Original';
   return CATEGORIAS.filter((c) => c.service).map((c) => {
-    const ops = catalogo.filter((p) => p.categoria === c.id && productoAplica(p, au.etiquetas));
+    const ops = catalogo.filter((p) => p.categoria === c.id && aplicaA(p, au));
     const conPrecio = ops.filter((p) => p.precio).sort((x, y) => x.precio - y.precio);
     const elegido = ops.find((p) => p.linea === pref) || ops.find((p) => p.linea === otra) || conPrecio[0] || ops[0];
     return { cat: c, producto: elegido };
@@ -278,7 +339,7 @@ function pintarService() {
           <p class="text-xs font-semibold uppercase tracking-[.2em] text-ambar">En un toque</p>
           <h2 class="mt-1 font-display text-2xl font-bold sm:text-3xl">Armá tu service</h2>
           <p class="mt-2 text-sm text-white/70">Los filtros que lleva tu ${esc(au.modelo.modelo)} en un service completo, más el aceite que le corresponde.</p>
-          <div class="mt-4 inline-flex rounded-xl bg-white/10 p-1 text-sm" role="group" aria-label="Preferencia de marca">
+          <div class="${au.generico ? 'hidden' : 'inline-flex'} mt-4 rounded-xl bg-white/10 p-1 text-sm" role="group" aria-label="Preferencia de marca">
             ${['Original', 'Motrio'].map((l) => `<button data-pref="${l}" class="rounded-lg px-3 py-1.5 font-semibold transition ${estado.preferencia === l ? 'bg-ambar text-fondo' : 'text-texto/70 hover:text-texto'}">${l === 'Motrio' ? 'Motrio (económico)' : 'Original'}</button>`).join('')}
           </div>
         </div>
@@ -325,7 +386,7 @@ function productosBase() {
     const grupos = palabras.map(alternativas);
     return catalogo.filter((p) => (q.length >= 2 && p._cod.includes(q)) || grupos.every((g) => g.some((w) => p._txt.includes(w))));
   }
-  return au ? catalogo.filter((p) => productoAplica(p, au.etiquetas)) : catalogo;
+  return au ? catalogo.filter((p) => aplicaA(p, au)) : catalogo;
 }
 
 function pintarFiltros(base) {
@@ -359,27 +420,29 @@ function tarjeta(p, au) {
   const motores = au?.noSe
     ? au.versiones.filter((v) => productoAplica(p, etiquetasVersion(au.modelo, v))).map((v) => v.motor || v.nombre)
     : null;
-  // Los Original/Motrio vienen de la tabla de aplicaciones Renault; el resto se vinculó leyendo la descripción.
-  const aproximado = au && !estado.busqueda && !LINEAS_COMPARABLES.includes(p.linea);
+  // Los Original/Motrio vienen de la tabla de aplicaciones Renault; el resto se vinculó leyendo la lista del fabricante.
+  const largo = p.vehiculo.length > 90;
+  const segmento = p.segmento && p.segmento !== 'Livianos' ? `<span class="rounded-md border border-linea px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gris">${esc(p.segmento)}</span>` : '';
   return `
-  <article class="card fade-in flex flex-col p-4 transition hover:border-white/20 hover:shadow-sm">
+  <article class="card fade-in flex flex-col p-4 transition hover:border-white/20">
     <div class="flex items-start gap-3">
-      <div class="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl ${p.linea === 'Motrio' ? 'bg-ambar-claro text-ambar' : 'bg-fondo text-texto'}">
-        ${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : icono(p.categoria, 'h-7 w-7')}
+      <div class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl ${p.linea === 'Motrio' ? 'bg-ambar-claro text-ambar' : 'bg-fondo text-texto'}">
+        ${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : icono(p.categoria, 'h-6 w-6')}
       </div>
       <div class="min-w-0 flex-1">
-        ${insignia(p.linea)}
-        <h3 class="mt-1 font-semibold leading-snug">${esc(p.nombre)}</h3>
-        <p class="font-mono text-xs text-gris">Cód. ${esc(p.codigo)}</p>
+        <div class="flex flex-wrap items-center gap-1.5">${insignia(p.linea)}${segmento}</div>
+        <h3 class="mt-1.5 font-semibold leading-tight">${esc(p.nombre)}</h3>
+        <p class="mt-0.5 text-xs text-gris">${p.tipo ? `${esc(p.tipo)} · ` : ''}<span class="font-mono">Cód. ${esc(p.codigo)}</span></p>
       </div>
     </div>
-    ${p.vehiculo ? `<p class="mt-3 line-clamp-3 text-sm text-texto/90" title="${esc(p.vehiculo)}"><span class="font-medium text-ambar">Sirve para:</span> ${esc(p.vehiculo)}</p>` : ''}
-    ${(() => {
-      const extra = p.vehiculo ? p.detalle.replace(p.vehiculo, '').replace(/(\s*·\s*)+/g, ' · ').replace(/^\s*·\s*|\s*·\s*$/g, '') : p.detalle;
-      return extra ? `<p class="${p.vehiculo ? 'mt-1 text-xs' : 'mt-3 text-sm'} line-clamp-2 text-gris" title="${esc(extra)}">${p.vehiculo ? '' : `<span class="font-medium text-texto/80">${LINEAS_COMPARABLES.includes(p.linea) ? 'Aplica:' : 'Detalle:'}</span> `}${esc(extra)}</p>` : '';
-    })()}
-    ${motores ? `<p class="mt-1 text-xs font-medium text-ambar">Para tu ${esc(au.modelo.modelo)} con motor ${esc(motores.join(' / '))}</p>` : ''}
-    ${aproximado ? `<p class="mt-1 text-xs text-ambar/90">Compatibilidad estimada: confirmala con nosotros antes de comprar.</p>` : ''}
+    ${p.vehiculo ? `
+    <div class="mt-3 rounded-xl bg-fondo/70 px-3 py-2">
+      <p class="text-[10px] font-bold uppercase tracking-[.15em] text-gris">${LINEAS_COMPARABLES.includes(p.linea) ? 'Aplica' : 'Para'}</p>
+      <p class="${largo ? 'line-clamp-2' : ''} text-sm leading-snug text-texto/90">${esc(p.vehiculo)}</p>
+      ${largo ? `<button data-expandir class="mt-0.5 text-xs font-medium text-ambar">Ver todo</button>` : ''}
+    </div>` : ''}
+    ${motores ? `<p class="mt-2 text-xs font-medium text-ambar">Para tu ${esc(au.modelo.modelo)} con motor ${esc(motores.join(' / '))}</p>` : ''}
+    ${p.equivale ? `<p class="mt-2 text-xs text-gris">Equivale a <span class="font-mono text-texto/80">${esc(p.equivale)}</span></p>` : ''}
     <div class="mt-auto pt-4">
       <div class="mb-3">${precioHtml(p)}</div>
       ${cant
@@ -446,7 +509,7 @@ function pintarCatalogo() {
   } else if (!au) {
     html += `<p class="mt-4 text-sm text-gris">Mostrando todo el catálogo (${catalogo.length.toLocaleString('es-AR')} productos). Elegí tu auto arriba para ver solo lo compatible, o buscá por código.</p>`;
   } else {
-    html += `<p class="mt-4 text-sm text-gris">Lo que encontramos para tu auto. ¿Buscás otra cosa? Usá el buscador (código, marca o modelo) o escribinos.</p>`;
+    html += `<p class="mt-4 text-sm text-gris">Lo que encontramos para tu auto según las listas de cada fabricante. <span class="text-ambar">Antes de comprar confirmá el código con nosotros</span> (ej. hay versiones nafta y diésel con la misma cilindrada).</p>`;
   }
 
   const porCat = new Map();
@@ -527,7 +590,7 @@ function pintarCarrito() {
     <div class="flex items-center gap-3 rounded-xl bg-panel p-3">
       <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg ${p.linea === 'Motrio' ? 'bg-ambar-claro text-ambar' : 'bg-fondo'}">${icono(p.categoria, 'h-5 w-5')}</span>
       <div class="min-w-0 flex-1">
-        <p class="truncate text-sm font-semibold">${esc(p.nombre)}</p>
+        <p class="truncate text-sm font-semibold">${esc(p.nombre)}${p.tipo ? ` <span class="font-normal text-gris">· ${esc(p.tipo)}</span>` : ''}</p>
         <p class="font-mono text-[11px] text-gris">${p.codigo === 'ACEITE' ? 'A recomendar' : `${esc(p.linea)} · ${esc(p.codigo)}`}</p>
         <p class="text-xs font-semibold ${p.precio ? 'text-texto' : 'text-gris'}">${p.precio ? `${plata(p.precio * cant)}${cant > 1 ? ` <span class="font-normal text-gris">(${plata(p.precio)} c/u)</span>` : ''}` : 'Precio a consultar'}</p>
       </div>
@@ -573,7 +636,7 @@ function armarMensaje() {
     if (!p) continue;
     lineas.push(p.codigo === 'ACEITE'
       ? `• ${i.cant} x Aceite de motor (recomendame viscosidad y litros)`
-      : `• ${i.cant} x ${p.nombre} — ${p.linea} — cód. ${p.codigo} — ${p.precio ? `${plata(p.precio * i.cant)}${i.cant > 1 ? ` (${plata(p.precio)} c/u)` : ''}` : 'precio a consultar'}`);
+      : `• ${i.cant} x ${p.nombre}${p.tipo ? ` (${p.tipo})` : ''} — ${p.linea} — cód. ${p.codigo} — ${p.precio ? `${plata(p.precio * i.cant)}${i.cant > 1 ? ` (${plata(p.precio)} c/u)` : ''}` : 'precio a consultar'}`);
   }
   const { total, sinPrecio } = totales();
   if (total) lineas.push('', `*Total web:* ${plata(total)}${sinPrecio ? ' + lo que hay que consultar' : ''}`);
@@ -616,7 +679,11 @@ export async function iniciar() {
   $('#sel-marca').addEventListener('change', (e) => setAuto({ marca: e.target.value, modelo: '', anio: null, version: null }));
   $('#sel-modelo').addEventListener('change', (e) => setAuto({ modelo: e.target.value, anio: null, version: null }));
   $('#sel-anio').addEventListener('change', (e) => setAuto({ anio: Number(e.target.value) || null, version: null }));
-  $('#sel-motor').addEventListener('change', (e) => setAuto({ version: e.target.value === '' ? null : Number(e.target.value) }));
+  $('#sel-motor').addEventListener('change', (e) => {
+    const v = e.target.value;
+    const gen = buscarModelo(estado.auto?.marca, estado.auto?.modelo)?.generico;
+    setAuto({ version: v === '' ? null : gen ? v : Number(v) });
+  });
   $('#no-se-motor').addEventListener('click', () => setAuto({ version: 'ns' }));
   $('#cambiar-auto').addEventListener('click', () => {
     estado.auto = { ...estado.auto, version: null };
@@ -646,6 +713,12 @@ export async function iniciar() {
       const actual = estado.limites[c] ?? (estado.categoria === 'todas' ? POR_PAGINA.todas : POR_PAGINA.una);
       estado.limites[c] = actual + POR_PAGINA.una;
       pintarCatalogo();
+    }
+    const exp = e.target.closest('[data-expandir]');
+    if (exp) {
+      const txt = exp.previousElementSibling;
+      const abierto = txt.classList.toggle('line-clamp-2') === false;
+      exp.textContent = abierto ? 'Ver menos' : 'Ver todo';
     }
     const quitar = e.target.closest('[data-quitar]');
     if (quitar) agregar(quitar.dataset.quitar, -cantidadEn(quitar.dataset.quitar));
