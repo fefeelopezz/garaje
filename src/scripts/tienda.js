@@ -424,7 +424,7 @@ function tarjeta(p, au) {
   const largo = p.vehiculo.length > 90;
   const segmento = p.segmento && p.segmento !== 'Livianos' ? `<span class="rounded-md border border-linea px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gris">${esc(p.segmento)}</span>` : '';
   return `
-  <article class="card fade-in flex flex-col p-4 transition hover:border-white/20">
+  <article class="card fade-in flex flex-col p-4 transition hover:border-ambar hover:shadow-[0_0_0_1px_var(--color-ambar)] focus-within:border-ambar">
     <div class="flex items-start gap-3">
       <div class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl ${p.linea === 'Motrio' ? 'bg-ambar-claro text-ambar' : 'bg-fondo text-texto'}">
         ${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : icono(p.categoria, 'h-6 w-6')}
@@ -451,7 +451,7 @@ function tarjeta(p, au) {
              <span class="text-sm font-semibold">${cant} en el pedido</span>
              <button data-mas="${esc(p.codigo)}" class="grid h-9 w-9 place-items-center rounded-lg bg-panel font-bold shadow-sm" aria-label="Agregar uno">+</button>
            </div>`
-        : `<button data-mas="${esc(p.codigo)}" class="btn-primario w-full">Agregar al pedido</button>`}
+        : `<button data-mas="${esc(p.codigo)}" class="btn-agregar w-full">Agregar al pedido</button>`}
     </div>
   </article>`;
 }

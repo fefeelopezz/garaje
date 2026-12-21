@@ -31,6 +31,7 @@ body {
 }
 @utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98]; }
 @utility btn-primario { @apply btn bg-texto text-fondo hover:bg-panel; }
+@utility btn-agregar { @apply btn bg-texto text-fondo hover:bg-ambar hover:text-white; }
 @utility btn-ambar { @apply btn bg-ambar text-fondo hover:bg-[#f4864a]; }
 @utility btn-suave { @apply btn border border-linea bg-panel text-texto hover:border-white/25; }
 @utility chip { @apply whitespace-nowrap rounded-full border border-linea bg-panel px-3.5 py-1.5 text-sm font-medium text-texto/80 transition hover:border-white/25; }
