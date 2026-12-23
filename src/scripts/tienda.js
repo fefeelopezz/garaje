@@ -46,7 +46,7 @@ const ICONOS = {
   'lubricantes-otros': '<path d="M8 21h8M10 21V11h4v10M9 11l1-6h4l1 6"/>',
 };
 const icono = (cat, clase = 'h-6 w-6') =>
-  `<svg viewBox="0 0 24 24" class="${clase}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONOS[cat] ?? ICONOS['filtro-aceite']}</svg>`;
+  `<svg viewBox="0 0 24 24" class="${clase}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICONOS[cat] ?? ICONOS['filtro-aceite']}</svg>`;
 
 // Producto especial: aceite a recomendar (para quien no sabe cuál lleva su motor)
 const ACEITE_CONSULTA = {
@@ -272,10 +272,10 @@ function pintarSelectorCerrado() {
   if (au) {
     $('#auto-texto').textContent = au.generico ? `${au.marca} ${au.modelo.modelo}` : `${au.marca} ${au.modelo.modelo} ${au.anio}`;
     $('#auto-sub').innerHTML = au.generico
-      ? `${au.cil ? `Motor ${esc(au.cil)} L` : 'Todas las versiones'} <span class="text-ambar">· compatibilidad según las listas de los fabricantes, confirmala con nosotros</span>`
+      ? `${au.cil ? `Motor ${esc(au.cil)} L` : 'Todas las versiones'} <span class="text-acento-txt">· compatibilidad según las listas de los fabricantes, confirmala con nosotros</span>`
       : au.noSe
       ? `Motor sin confirmar: te mostramos lo de todas sus versiones (${au.versiones.map((v) => esc(nombreVersion(v))).join(', ')}).`
-      : esc(nombreVersion(au.v)) + (au.v.supuesto ? ' <span class="text-ambar">· verificá con nosotros</span>' : '');
+      : esc(nombreVersion(au.v)) + (au.v.supuesto ? ' <span class="text-acento-txt">· verificá con nosotros</span>' : '');
   }
 }
 
@@ -367,13 +367,13 @@ function aceitesPara(au) {
 function bloqueAceites(au) {
   const recs = aceitesPara(au);
   if (!recs.length) return '';
-  return `<div class="mb-4 rounded-2xl border border-ambar/30 bg-ambar/[.06] p-3 sm:p-4">
-    <p class="mb-3 text-sm"><b class="text-ambar">Aceite para tu ${esc(au.modelo.modelo)}</b> <span class="text-gris">· recomendación general según marca y motor. Confirmá en el manual o preguntanos cuántos litros lleva.</span></p>
-    <div class="grid gap-3 ${recs.length >= 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : recs.length === 2 ? 'sm:grid-cols-2' : ''}">${recs.map(({ p, p1, desc, titulo }) => `
-      <div class="flex flex-col [&>article]:flex-1">
-        <p class="mb-1.5 min-h-8 text-xs font-bold uppercase tracking-[.15em] ${titulo === 'Alternativa' ? 'text-gris' : 'text-ambar'}">${titulo === 'Alternativa' ? '' : '★ '}${titulo} <span class="font-medium normal-case tracking-normal text-texto/70">· ${esc(desc)}</span></p>
+  return `<div class="mb-8">
+    <p class="mb-4 max-w-[44rem] text-gris"><b class="font-semibold text-texto">Aceite para tu ${esc(au.modelo.modelo)}.</b> Es una recomendación general según marca y motor. Confirmá en el manual o preguntanos cuántos litros lleva.</p>
+    <div class="grid gap-4 ${recs.length === 2 ? 'sm:grid-cols-2' : ''}">${recs.map(({ p, p1, desc, titulo }) => `
+      <div class="prods flex flex-col [&>article]:flex-1">
+        <p class="mb-2 text-sm text-gris"><b class="font-semibold text-texto">${titulo}</b> · ${esc(desc)}</p>
         ${tarjeta(p, au)}
-        ${p1 ? `<p class="mt-1.5 text-xs text-gris">También en 1 litro: <b class="text-texto">${plata(p1.precio)}</b> <button data-mas="${esc(p1.codigo)}" class="ml-1 font-semibold text-ambar underline underline-offset-2">Agregar 1 L</button></p>` : ''}
+        ${p1 ? `<p class="mt-2 text-sm text-gris">También en 1 litro a ${plata(p1.precio)}. <button data-mas="${esc(p1.codigo)}" class="enlace">Agregar 1 L</button></p>` : ''}
       </div>`).join('')}
     </div>
   </div>`;
@@ -394,7 +394,7 @@ function elegirParaService(au) {
   });
 }
 
-const insignia = (linea) => `<span class="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase ${linea === 'Motrio' ? 'bg-ambar text-fondo' : 'bg-texto text-fondo'}">${esc(linea)}</span>`;
+const insignia = (linea) => `<span class="text-sm font-semibold">${esc(linea)}</span>`;
 
 function pintarService() {
   const box = $('#service');
@@ -407,33 +407,29 @@ function pintarService() {
   const total = disponibles.reduce((s, i) => s + (i.producto.precio || 0), 0) + (aceite?.p.precio || 0);
   const sinPrecio = disponibles.some((i) => !i.producto.precio);
   box.innerHTML = `
-    <div class="fade-in overflow-hidden rounded-3xl border border-ambar/25 bg-gradient-to-br from-[#221a0f] via-panel to-panel text-texto">
-      <div class="grid gap-6 p-5 sm:p-7 md:grid-cols-[1fr_1.3fr] md:items-center">
+    <div class="service fade-in rounded-2xl border border-linea bg-panel p-5 sm:p-8">
+      <div class="grid gap-8 md:grid-cols-[1fr_1.5fr]">
         <div>
-          <p class="text-xs font-semibold uppercase tracking-[.2em] text-ambar">En un toque</p>
-          <h2 class="mt-1 font-display text-2xl font-bold sm:text-3xl">Armá tu service</h2>
-          <p class="mt-2 text-sm text-white/70">Los filtros que lleva tu ${esc(au.modelo.modelo)} en un service completo, más el aceite que le corresponde.</p>
-          <div class="${au.generico ? 'hidden' : 'inline-flex'} mt-4 rounded-xl bg-white/10 p-1 text-sm" role="group" aria-label="Preferencia de marca">
-            ${['Original', 'Motrio'].map((l) => `<button data-pref="${l}" class="rounded-lg px-3 py-1.5 font-semibold transition ${estado.preferencia === l ? 'bg-ambar text-fondo' : 'text-texto/70 hover:text-texto'}">${l === 'Motrio' ? 'Motrio (económico)' : 'Original'}</button>`).join('')}
+          <h2 class="titulo text-3xl leading-tight">Armá tu service</h2>
+          <p class="mt-2 text-gris">Los filtros que lleva tu ${esc(au.modelo.modelo)} en un service completo, más el aceite que le corresponde.</p>
+          <div class="${au.generico ? 'hidden' : 'inline-flex'} mt-6 rounded-xl border border-linea p-1 text-sm" role="group" aria-label="Preferencia de marca">
+            ${['Original', 'Motrio'].map((l) => `<button data-pref="${l}" aria-pressed="${estado.preferencia === l}" class="min-h-9 rounded-lg px-3 font-medium transition-colors ${estado.preferencia === l ? 'bg-texto text-panel' : 'text-gris hover:text-texto'}">${l === 'Motrio' ? 'Motrio (económico)' : 'Original'}</button>`).join('')}
           </div>
         </div>
         <div>
-          <ul class="space-y-2">
+          <ul>
             ${items.map(({ cat, producto }) => `
-              <li class="flex items-center gap-3 rounded-xl ${producto ? 'bg-white/[.06]' : 'bg-white/[.03] opacity-60'} px-3 py-2.5">
-                <span class="text-ambar">${icono(cat.id, 'h-5 w-5')}</span>
-                <span class="flex-1 text-sm">${esc(cat.nombre.replace('Filtros', 'Filtro'))}</span>
-                ${producto ? `<span class="hidden font-mono text-xs text-white/60 sm:inline">${esc(producto.codigo)}</span>${insignia(producto.linea)}<span class="w-20 text-right text-sm font-semibold">${producto.precio ? plata(producto.precio) : 'Consultar'}</span>`
-                  : '<span class="text-xs text-white/60">Consultar</span>'}
+              <li class="flex items-baseline gap-3 border-b border-linea py-3">
+                <span class="min-w-0 flex-1">${esc(cat.nombre.replace('Filtros', 'Filtro'))}${producto ? ` <span class="block text-sm text-gris">${esc(producto.linea)} <span class="font-mono">${esc(producto.codigo)}</span></span>` : ''}</span>
+                <span class="num-tab shrink-0 text-right font-semibold">${producto?.precio ? plata(producto.precio) : '<span class="font-normal text-gris">Consultar</span>'}</span>
               </li>`).join('')}
-            <li class="flex items-center gap-3 rounded-xl bg-white/[.06] px-3 py-2.5">
-              <span class="text-ambar">${icono('aceite', 'h-5 w-5')}</span>
-              <span class="flex-1 text-sm">Aceite ${aceite ? `<span class="text-white/60">· ${esc(aceite.p.nombre)} 4 L</span>` : 'de motor'}</span>
-              ${aceite ? `${insignia('YPF')}<span class="w-20 text-right text-sm font-semibold">${plata(aceite.p.precio)}</span>` : '<span class="text-xs text-white/60">Te lo recomendamos</span>'}
+            <li class="flex items-baseline gap-3 border-b border-linea py-3">
+              <span class="min-w-0 flex-1">Aceite de motor ${aceite ? `<span class="block text-sm text-gris">YPF ${esc(aceite.p.nombre)}, 4 L</span>` : ''}</span>
+              ${aceite ? `<span class="num-tab shrink-0 text-right font-semibold">${plata(aceite.p.precio)}</span>` : '<span class="text-gris">Te lo recomendamos</span>'}
             </li>
           </ul>
-          ${total ? `<p class="mt-3 text-right text-sm text-white/70">Total: <b class="text-base text-texto">${plata(total)}</b>${sinPrecio ? ' + lo que se consulta' : ''}${aceite ? ' · litros a confirmar' : ''}</p>` : ''}
-          <button id="agregar-service" class="btn-ambar mt-3 w-full py-3 text-base">Agregar service completo (${disponibles.length + 1})</button>
+          ${total ? `<p class="flex items-baseline justify-between gap-4 pt-4"><span class="text-sm text-gris">Total${sinPrecio ? ' + lo que se consulta' : ''}${aceite ? ', litros a confirmar' : ''}</span><b class="titulo num-tab text-3xl">${plata(total)}</b></p>` : ''}
+          <button id="agregar-service" class="btn-principal mt-4 min-h-12 w-full text-base">Agregar service completo (${disponibles.length + 1})</button>
         </div>
       </div>
     </div>`;
@@ -478,16 +474,16 @@ function pintarFiltros(base) {
 
   const marcasBox = $('#marcas');
   marcasBox.classList.toggle('hidden', lineas.length < 2);
-  marcasBox.innerHTML = `<span class="shrink-0 text-xs font-semibold uppercase tracking-[.15em] text-gris">Marca</span>` +
-    [['todas', 'Todas'], ...lineas.map((l) => [l, l])].map(([v, t]) => `<button class="chip px-3 py-1 text-xs" data-marca="${esc(v)}" aria-pressed="${estado.marca === v}">${esc(t)}${v !== 'todas' ? ` <span class="opacity-60">${cuenta.get(v)}</span>` : ''}</button>`).join('');
+  marcasBox.innerHTML = `<span class="shrink-0 text-sm text-gris">Marca</span>` +
+    [['todas', 'Todas'], ...lineas.map((l) => [l, l])].map(([v, t]) => `<button class="chip" data-marca="${esc(v)}" aria-pressed="${estado.marca === v}">${esc(t)}${v !== 'todas' ? ` <span class="opacity-60">${cuenta.get(v)}</span>` : ''}</button>`).join('');
   return porMarca;
 }
 
 function cantidadEn(codigo) { return estado.carrito.find((i) => i.codigo === codigo)?.cant ?? 0; }
 
-const precioHtml = (p, clase = 'text-lg') => p.precio
-  ? `<p class="font-display ${clase} font-bold text-texto">${plata(p.precio)}</p>`
-  : `<p class="text-sm font-semibold text-gris">Precio a consultar</p>`;
+const precioHtml = (p, clase = 'text-2xl leading-8') => p.precio
+  ? `<p class="num-tab ${clase} font-semibold text-texto">${plata(p.precio)}</p>`
+  : `<p class="text-base text-gris">Precio a consultar</p>`;
 
 function tarjeta(p, au) {
   const cant = cantidadEn(p.codigo);
@@ -496,34 +492,32 @@ function tarjeta(p, au) {
     : null;
   // Los Original/Motrio vienen de la tabla de aplicaciones Renault; el resto se vinculó leyendo la lista del fabricante.
   const largo = p.vehiculo.length > 90;
-  const segmento = p.segmento && p.segmento !== 'Livianos' ? `<span class="rounded-md border border-linea px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gris">${esc(p.segmento)}</span>` : '';
+  const segmento = p.segmento && p.segmento !== 'Livianos' ? ` <span class="text-sm text-gris">· ${esc(p.segmento)}</span>` : '';
   return `
-  <article class="card fade-in flex flex-col p-4 transition hover:border-ambar hover:shadow-[0_0_0_1px_var(--color-ambar)] focus-within:border-ambar">
-    <div class="flex items-start gap-3">
-      <div class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl ${p.linea === 'Motrio' ? 'bg-ambar-claro text-ambar' : 'bg-fondo text-texto'}">
-        ${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : icono(p.categoria, 'h-6 w-6')}
+  <article class="prod">
+    <div class="flex items-start gap-4">
+      <div class="prod-icono grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-panel-2 text-texto">
+        ${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : icono(p.categoria, 'h-[18px] w-[18px]')}
       </div>
-      <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap items-center gap-1.5">${insignia(p.linea)}${segmento}</div>
-        <h3 class="mt-1.5 font-semibold leading-tight">${esc(p.nombre)}</h3>
-        <p class="mt-0.5 text-xs text-gris">${p.tipo ? `${esc(p.tipo)} · ` : ''}<span class="font-mono">Cód. ${esc(p.codigo)}</span></p>
+      <div class="prod-cab min-w-0 flex-1">
+        <h3 class="text-base font-semibold leading-snug">${esc(p.nombre)}${p.tipo ? ` <span class="font-normal text-gris">${esc(p.tipo)}</span>` : ''}</h3>
+        <p class="prod-marca">${insignia(p.linea)}${segmento}</p>
+        <p class="prod-cod font-mono text-sm text-gris"><i class="not-italic">Cód. </i>${esc(p.codigo)}</p>
       </div>
     </div>
-    ${p.vehiculo ? `
-    <div class="mt-3 rounded-xl bg-fondo/70 px-3 py-2">
-      <p class="text-[10px] font-bold uppercase tracking-[.15em] text-gris">${LINEAS_COMPARABLES.includes(p.linea) ? 'Aplica' : 'Para'}</p>
-      <p class="${largo ? 'line-clamp-2' : ''} text-sm leading-snug text-texto/90">${esc(p.vehiculo)}</p>
-      ${largo ? `<button data-expandir class="mt-0.5 text-xs font-medium text-ambar">Ver todo</button>` : ''}
-    </div>` : ''}
-    ${motores ? `<p class="mt-2 text-xs font-medium text-ambar">Para tu ${esc(au.modelo.modelo)} con motor ${esc(motores.join(' / '))}</p>` : ''}
-    ${p.equivale ? `<p class="mt-2 text-xs text-gris">Equivale a <span class="font-mono text-texto/80">${esc(p.equivale)}</span></p>` : ''}
-    <div class="mt-auto pt-4">
-      <div class="mb-3">${precioHtml(p)}</div>
+    <div class="space-y-1 text-sm">
+      ${p.vehiculo ? `<p class="${largo ? 'line-clamp-2' : ''} leading-snug">${esc(p.vehiculo)}</p>
+      ${largo ? `<button data-expandir class="enlace">Ver todo</button>` : ''}` : ''}
+      ${motores ? `<p class="font-medium text-acento-txt">Para tu ${esc(au.modelo.modelo)} con motor ${esc(motores.join(' / '))}</p>` : ''}
+      ${p.equivale ? `<p class="text-gris">Equivale a <span class="font-mono">${esc(p.equivale)}</span></p>` : ''}
+    </div>
+    <div class="prod-pie">
+      ${precioHtml(p)}
       ${cant
-        ? `<div class="flex items-center justify-between rounded-xl bg-fondo p-1">
-             <button data-menos="${esc(p.codigo)}" class="grid h-9 w-9 place-items-center rounded-lg bg-panel font-bold shadow-sm" aria-label="Quitar uno">−</button>
+        ? `<div class="flex items-center justify-between rounded-xl border border-linea">
+             <button data-menos="${esc(p.codigo)}" class="grid h-11 w-11 place-items-center text-lg hover:bg-panel-2" aria-label="Quitar uno">−</button>
              <span class="text-sm font-semibold">${cant} en el pedido</span>
-             <button data-mas="${esc(p.codigo)}" class="grid h-9 w-9 place-items-center rounded-lg bg-panel font-bold shadow-sm" aria-label="Agregar uno">+</button>
+             <button data-mas="${esc(p.codigo)}" class="grid h-11 w-11 place-items-center text-lg hover:bg-panel-2" aria-label="Agregar uno">+</button>
            </div>`
         : `<button data-mas="${esc(p.codigo)}" class="btn-agregar w-full">Agregar al pedido</button>`}
     </div>
@@ -533,17 +527,14 @@ function tarjeta(p, au) {
 function tarjetaAceite(au) {
   const cant = cantidadEn(ACEITE_CONSULTA.codigo);
   return `
-  <article class="card fade-in mb-3 flex flex-col justify-between gap-4 border-dashed p-5 sm:flex-row sm:items-center">
-    <div class="flex items-center gap-3">
-      <span class="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-ambar-claro text-ambar">${icono('aceite', 'h-7 w-7')}</span>
-      <div>
-        <h3 class="font-semibold">¿No sabés qué aceite lleva ${au ? `tu ${esc(au.modelo.modelo)}` : 'tu auto'}?</h3>
-        <p class="text-sm text-gris">Agregalo así y te recomendamos viscosidad y litros según el motor.</p>
-      </div>
+  <div class="mb-4 flex flex-col justify-between gap-4 border-y border-linea py-5 sm:flex-row sm:items-center">
+    <div>
+      <h3 class="font-semibold">¿No sabés qué aceite lleva ${au ? `tu ${esc(au.modelo.modelo)}` : 'tu auto'}?</h3>
+      <p class="text-sm text-gris">Agregalo así y te recomendamos viscosidad y litros según el motor.</p>
     </div>
-    ${cant ? `<button data-menos="${ACEITE_CONSULTA.codigo}" class="btn-suave shrink-0">✓ En el pedido · quitar</button>`
-           : `<button data-mas="${ACEITE_CONSULTA.codigo}" class="btn-ambar shrink-0">Que me lo recomienden</button>`}
-  </article>`;
+    ${cant ? `<button data-menos="${ACEITE_CONSULTA.codigo}" class="btn-suave shrink-0">En el pedido, quitar</button>`
+           : `<button data-mas="${ACEITE_CONSULTA.codigo}" class="btn-principal shrink-0">Que me lo recomienden</button>`}
+  </div>`;
 }
 
 const verMas = (cat, quedan) => quedan > 0
@@ -555,16 +546,16 @@ function seccion(cat, productos, au) {
   const orig = productos.filter((p) => p.linea === 'Original');
   const motrio = productos.filter((p) => p.linea === 'Motrio');
   const comparar = au && orig.length && motrio.length;
-  const titulo = `<div class="mb-3 mt-8 flex items-baseline justify-between gap-3"><h2 class="font-display text-xl font-bold">${esc(nombreCat(cat))}</h2><span class="shrink-0 text-xs text-gris">${productos.length.toLocaleString('es-AR')} ${productos.length === 1 ? 'opción' : 'opciones'}</span></div>`;
+  const titulo = `<div class="mb-4 mt-12 flex items-baseline justify-between gap-3"><h2 class="titulo text-2xl sm:text-3xl">${esc(nombreCat(cat))}</h2><span class="shrink-0 text-sm text-gris">${productos.length.toLocaleString('es-AR')} ${productos.length === 1 ? 'opción' : 'opciones'}</span></div>`;
   let html = titulo;
   let resto = productos;
   if (comparar) {
-    const col = (t, sub, ps) => `<div><p class="mb-2 text-xs font-semibold uppercase tracking-[.15em] text-gris">${t} <span class="font-normal normal-case tracking-normal">· ${sub}</span></p><div class="grid gap-3">${ps.map((p) => tarjeta(p, au)).join('')}</div></div>`;
-    html += `<div class="grid gap-4 rounded-2xl bg-linea/40 p-3 sm:grid-cols-2 sm:p-4">${col('Original', 'repuesto de fábrica', orig)}${col('Motrio', 'alternativa económica', motrio)}</div>`;
+    const col = (t, sub, ps) => `<div class="prods"><p class="mb-3 text-sm text-gris"><b class="font-semibold text-texto">${t}</b> · ${sub}</p><div class="grid gap-3">${ps.map((p) => tarjeta(p, au)).join('')}</div></div>`;
+    html += `<div class="grid gap-8 sm:grid-cols-2 sm:gap-4">${col('Original', 'repuesto de fábrica', orig)}${col('Motrio', 'alternativa económica', motrio)}</div>`;
     resto = productos.filter((p) => !LINEAS_COMPARABLES.includes(p.linea));
-    if (resto.length) html += `<p class="mb-2 mt-5 text-xs font-semibold uppercase tracking-[.15em] text-gris">Otras marcas</p>`;
+    if (resto.length) html += `<p class="mb-3 mt-8 text-sm font-semibold">Otras marcas</p>`;
   }
-  if (resto.length) html += `<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">${resto.slice(0, limite).map((p) => tarjeta(p, au)).join('')}</div>${verMas(cat, resto.length - limite)}`;
+  if (resto.length) html += `<div class="prods"><div class="prods-grilla">${resto.slice(0, limite).map((p) => tarjeta(p, au)).join('')}</div></div>${verMas(cat, resto.length - limite)}`;
   return html;
 }
 
@@ -579,11 +570,11 @@ function pintarCatalogo() {
   let html = '';
 
   if (estado.busqueda) {
-    html += `<p class="mt-4 text-sm text-gris">${lista.length.toLocaleString('es-AR')} resultado${lista.length === 1 ? '' : 's'} para “<b class="text-texto">${esc(estado.busqueda)}</b>” en todo el catálogo. <button id="limpiar-busqueda" class="font-medium text-ambar underline underline-offset-4">Limpiar</button></p>`;
+    html += `<p class="mt-4 text-sm text-gris">${lista.length.toLocaleString('es-AR')} resultado${lista.length === 1 ? '' : 's'} para “<b class="text-texto">${esc(estado.busqueda)}</b>” en todo el catálogo. <button id="limpiar-busqueda" class="enlace">Limpiar</button></p>`;
   } else if (!au) {
     html += `<p class="mt-4 text-sm text-gris">Mostrando todo el catálogo (${catalogo.length.toLocaleString('es-AR')} productos). Elegí tu auto arriba para ver solo lo compatible, o buscá por código.</p>`;
   } else {
-    html += `<p class="mt-4 text-sm text-gris">Lo que encontramos para tu auto según las listas de cada fabricante. <span class="text-ambar">Antes de comprar confirmá el código con nosotros</span> (ej. hay versiones nafta y diésel con la misma cilindrada).</p>`;
+    html += `<p class="mt-4 text-sm text-gris">Lo que encontramos para tu auto según las listas de cada fabricante. <span class="text-acento-txt">Antes de comprar confirmá el código con nosotros</span> (ej. hay versiones nafta y diésel con la misma cilindrada).</p>`;
   }
 
   const porCat = new Map();
@@ -593,7 +584,7 @@ function pintarCatalogo() {
     const ps = (porCat.get(c) || []).sort((x, y) => peso(x) - peso(y));
     if (c === 'aceite' && estado.marca === 'todas' && (!estado.busqueda || norm('aceite').includes(norm(estado.busqueda)))) {
       const extra = (au && !estado.busqueda ? bloqueAceites(au) : '') + tarjetaAceite(au);
-      html += ps.length ? seccion(c, ps, au).replace(/(<\/div>)/, `$1${extra}`) : `<div class="mb-3 mt-8"><h2 class="font-display text-xl font-bold">${esc(nombreCat(c))}</h2></div>${extra}`;
+      html += ps.length ? seccion(c, ps, au).replace(/(<\/div>)/, `$1${extra}`) : `<div class="mb-4 mt-12"><h2 class="titulo text-2xl sm:text-3xl">${esc(nombreCat(c))}</h2></div>${extra}`;
       continue;
     }
     if (ps.length) html += seccion(c, ps, au);
@@ -601,7 +592,7 @@ function pintarCatalogo() {
 
   if (!lista.length) {
     const wa = linkWhatsApp(`Hola! Busco ${estado.busqueda ? `"${estado.busqueda}"` : 'repuestos'}${au ? ` para mi ${textoAuto(au)}` : ''}. ¿Lo tienen?`);
-    html += `<div class="card mt-6 p-8 text-center"><p class="font-display text-lg font-bold">No lo encontramos en la web</p><p class="mt-1 text-sm text-gris">Seguramente lo conseguimos. Preguntanos directo.</p><a href="${wa}" target="_blank" rel="noopener" class="btn mt-4 bg-[#25D366] text-white">Consultar por WhatsApp</a></div>`;
+    html += `<div class="tarjeta mt-6 p-8"><p class="titulo text-2xl">No lo encontramos en la web</p><p class="mt-1 text-sm text-gris">Seguramente lo conseguimos. Preguntanos directo.</p><a href="${wa}" target="_blank" rel="noopener" class="btn-wa mt-4">Consultar por WhatsApp</a></div>`;
   }
   box.innerHTML = html;
   $('#limpiar-busqueda')?.addEventListener('click', () => { estado.busqueda = ''; $('#buscar').value = ''; pintarTodo(); });
@@ -663,31 +654,31 @@ function pintarCarrito() {
   box.innerHTML = (au ? `<p class="mb-3 rounded-xl bg-panel px-3 py-2 text-xs text-gris">Para: <b class="text-texto">${esc(textoAuto(au))}</b></p>` : '') +
     items.map(({ p, cant }) => `
     <div class="flex items-center gap-3 rounded-xl bg-panel p-3">
-      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg ${p.linea === 'Motrio' ? 'bg-ambar-claro text-ambar' : 'bg-fondo'}">${icono(p.categoria, 'h-5 w-5')}</span>
+      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-panel-2">${icono(p.categoria, 'h-5 w-5')}</span>
       <div class="min-w-0 flex-1">
-        <p class="truncate text-sm font-semibold">${esc(p.nombre)}${p.tipo ? ` <span class="font-normal text-gris">· ${esc(p.tipo)}</span>` : ''}</p>
-        <p class="font-mono text-[11px] text-gris">${p.codigo === 'ACEITE' ? 'A recomendar' : `${esc(p.linea)} · ${esc(p.codigo)}`}</p>
+        <p class="text-sm font-semibold leading-snug">${esc(p.nombre)}${p.tipo ? ` <span class="font-normal text-gris">· ${esc(p.tipo)}</span>` : ''}</p>
+        <p class="font-mono text-xs text-gris">${p.codigo === 'ACEITE' ? 'A recomendar' : `${esc(p.linea)} · ${esc(p.codigo)}`}</p>
         <p class="text-xs font-semibold ${p.precio ? 'text-texto' : 'text-gris'}">${p.precio ? `${plata(p.precio * cant)}${cant > 1 ? ` <span class="font-normal text-gris">(${plata(p.precio)} c/u)</span>` : ''}` : 'Precio a consultar'}</p>
       </div>
       <div class="flex items-center gap-1">
-        <button data-menos="${esc(p.codigo)}" class="grid h-8 w-8 place-items-center rounded-lg bg-fondo font-bold" aria-label="Quitar uno">−</button>
+        <button data-menos="${esc(p.codigo)}" class="grid h-8 w-8 place-items-center rounded-lg bg-panel-2" aria-label="Quitar uno">−</button>
         <span class="w-6 text-center text-sm font-semibold">${cant}</span>
-        <button data-mas="${esc(p.codigo)}" class="grid h-8 w-8 place-items-center rounded-lg bg-fondo font-bold" aria-label="Agregar uno">+</button>
-        <button data-quitar="${esc(p.codigo)}" class="ml-1 grid h-8 w-8 place-items-center rounded-lg text-gris transition hover:bg-red-500/15 hover:text-red-400" aria-label="Eliminar del pedido" title="Eliminar">${TACHO}</button>
+        <button data-mas="${esc(p.codigo)}" class="grid h-8 w-8 place-items-center rounded-lg bg-panel-2" aria-label="Agregar uno">+</button>
+        <button data-quitar="${esc(p.codigo)}" class="ml-1 grid h-8 w-8 place-items-center rounded-lg text-gris transition hover:text-error" aria-label="Eliminar del pedido" title="Eliminar">${TACHO}</button>
       </div>
     </div>`).join('') +
     (() => {
       const { total, sinPrecio } = totales();
       return `<div class="mt-3 rounded-xl border border-linea px-4 py-3">
-        <div class="flex items-baseline justify-between"><span class="text-sm text-gris">Total</span><span class="font-display text-2xl font-bold">${plata(total)}</span></div>
+        <div class="flex items-baseline justify-between"><span class="text-sm text-gris">Total</span><span class="titulo num-tab text-2xl">${plata(total)}</span></div>
         ${sinPrecio ? `<p class="mt-1 text-xs text-gris">+ ${sinPrecio} ${sinPrecio === 1 ? 'producto' : 'productos'} con precio a consultar.</p>` : ''}
-        <p class="mt-1 text-[11px] text-gris">Precios finales con IVA. Confirmamos stock por WhatsApp.</p>
+        <p class="mt-1 text-xs text-gris">Precios finales con IVA. Confirmamos stock por WhatsApp.</p>
       </div>`;
     })() +
-    `<button data-vaciar class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-linea px-3 py-2.5 text-sm font-semibold text-gris transition hover:border-red-500/40 hover:text-red-400">${TACHO} Vaciar carrito</button>`;
+    `<button data-vaciar class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-linea px-3 py-2.5 text-sm font-semibold text-gris transition hover:text-error">${TACHO} Vaciar carrito</button>`;
 }
 
-const TACHO = '<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
+const TACHO = '<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
 
 function abrirCarrito() { $('#carrito').classList.remove('hidden'); document.body.style.overflow = 'hidden'; pintarCarrito(); }
 function cerrarCarrito() { $('#carrito').classList.add('hidden'); document.body.style.overflow = ''; }
