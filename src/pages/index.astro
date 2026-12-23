@@ -3,9 +3,8 @@ import Base from '../layouts/Base.astro';
 import Encabezado from '../components/Encabezado.astro';
 import Pie from '../components/Pie.astro';
 import Logo from '../components/Logo.astro';
-import Filtro from '../components/Filtro.astro';
 import { CONFIG } from '../config.js';
-import { ejemplos, aceiteEjemplo, cantidadProductos, plata } from '../data/ejemplos.js';
+import { muestra, aceiteEjemplo, plata } from '../data/ejemplos.js';
 const comoLlegar = CONFIG.mapsLink || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(CONFIG.mapsBusqueda || CONFIG.direccion)}`;
 const razones = [
   ['Compatible con tu auto', 'Elegís marca, modelo, año y motor, y te mostramos solo lo que le va.', '/catalogo', 'M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 17v-4l2-5h14l2 5v4M3 13h18'],
@@ -19,22 +18,17 @@ const pasos = [
   ['Coordinamos la entrega', 'Arreglamos día y lugar, y lo resolvemos personalmente.'],
 ];
 const columnas = ['Filtro de aceite', 'Filtro de aire', 'Habitáculo', 'Combustible'];
-// Mismos productos que arma "Armá tu service" para este auto.
-const muestra = ejemplos.find((e) => e.nombre.includes('Amarok'));
 const totalMuestra = muestra.productos.reduce((t, p) => t + (p?.precio ?? 0), aceiteEjemplo?.precio ?? 0);
-const miles = Math.floor(cantidadProductos / 100) * 100;
 ---
 <Base>
   <Encabezado activo="inicio" />
 
   <main>
-    <h1 class="sr-only">{CONFIG.nombre}, filtros y lubricantes en General Roca</h1>
-
-    <!-- PORTADA 1 · Taller: la tarjeta de service -->
-    <section data-solo="taller">
+    <!-- PORTADA: la tarjeta de service -->
+    <section>
       <div class="mx-auto grid max-w-6xl items-center gap-24 px-4 pb-28 pt-14 lg:min-h-[calc(100svh-180px)] lg:grid-cols-[1fr_440px] lg:gap-16 lg:py-24">
         <div>
-          <p class="titulo text-[38px] leading-[1.08] sm:text-6xl">Sabé cuánto sale el service antes de venir</p>
+          <h1 class="titulo text-[38px] leading-[1.08] sm:text-6xl">Sabé cuánto sale el service antes de venir</h1>
           <p class="mt-6 max-w-[36rem] text-lg text-gris sm:text-xl sm:leading-[30px]">Elegí tu auto y mirá qué filtros y qué aceite lleva, con el precio de cada uno. El pedido nos llega por WhatsApp.</p>
           <div class="mt-8 flex flex-wrap gap-3">
             <a href="/catalogo" class="btn-principal min-h-12 px-5 text-base">Elegir mi auto</a>
@@ -54,57 +48,6 @@ const miles = Math.floor(cantidadProductos / 100) * 100;
           </div>
           <figcaption class="mt-20 text-center text-sm text-gris">Ejemplo con precios del catálogo. Los litros se confirman según el motor.</figcaption>
         </figure>
-      </div>
-    </section>
-
-    <!-- PORTADA 2 · Catálogo: la tabla de aplicaciones -->
-    <section data-solo="catalogo">
-      <div class="mx-auto max-w-6xl px-4 pb-16 pt-12 sm:pt-16">
-        <div class="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
-          <div>
-            <p class="titulo max-w-[18ch] text-[42px] leading-[1.04] sm:text-[68px]">Buscá tu auto, encontrá el código</p>
-            <p class="mt-5 max-w-[38rem] text-lg text-gris">Más de {miles.toLocaleString('es-AR')} filtros, correas y aceites ordenados por vehículo. MANN, WIX, Mahle, Renault, Dayco e YPF, con precio a la vista.</p>
-          </div>
-          <div class="flex flex-wrap gap-3">
-            <a href="/catalogo" class="btn-principal min-h-12 px-5 text-base">Abrir el catálogo</a>
-            <a data-wa-consulta target="_blank" rel="noopener" class="btn-suave min-h-12 px-5 text-base">Consultar</a>
-          </div>
-        </div>
-        <div class="mt-12">
-          <span class="pestana">Filtros por vehículo</span>
-          <table class="tabla">
-            <thead><tr><th scope="col">Vehículo</th>{columnas.map((c, i) => <th scope="col" class={i > 1 ? 'opc' : ''}>{c}</th>)}</tr></thead>
-            <tbody>
-              {ejemplos.map((e) => (
-                <tr>
-                  <th scope="row"><a href="/catalogo" data-auto={JSON.stringify(e.auto)} class="font-semibold underline decoration-linea decoration-1 underline-offset-4 hover:decoration-texto">{e.nombre}</a></th>
-                  {e.productos.map((p, i) => <td class={i > 1 ? 'opc' : ''}>{p ? <><span class="cod">{p.codigo.replace(/ \(.*/, '')}</span><span class="pre">{plata(p.precio)}</span></> : <span class="pre">Consultar</span>}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p class="mt-3 text-sm text-gris">Tocá un vehículo para ver todo lo que le va. Antes de comprar confirmamos el código con vos.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- PORTADA 3 · Cartel: los bloques del logo en grande -->
-    <section data-solo="cartel">
-      <div class="portada-cartel">
-        <div class="mx-auto grid max-w-6xl gap-4 px-4 pt-12 lg:min-h-[600px] lg:grid-cols-[1.25fr_1fr] lg:items-center lg:pt-0">
-          <div class="relative z-10 lg:py-20">
-            <p class="titulo text-[42px] leading-[1] sm:text-[72px]">El filtro justo para tu auto</p>
-            <p class="mt-6 max-w-[32rem] text-lg font-medium sm:text-xl sm:leading-[30px]">MANN, WIX, Mahle y Renault. Correas Dayco y aceites YPF. Con precio a la vista, en Avenida Roca 201.</p>
-            <div class="mt-8 flex flex-wrap gap-3">
-              <a href="/catalogo" class="btn-principal min-h-13 text-base">Ver catálogo</a>
-              <a data-wa-consulta target="_blank" rel="noopener" class="btn-suave min-h-13 text-base">Escribinos</a>
-            </div>
-          </div>
-          <div class="relative h-[340px] lg:h-full">
-            <svg viewBox="0 0 100 100" class="absolute left-1/2 top-1/2 h-[480px] w-[480px] -translate-x-1/2 -translate-y-1/2 lg:h-[720px] lg:w-[720px]" aria-hidden="true"><path d="M50 0 100 50 50 100 0 50z" fill="#424242"/></svg>
-            <Filtro class="absolute left-1/2 top-1/2 h-[320px] -translate-x-1/2 -translate-y-1/2 rotate-[14deg] lg:h-[520px]" />
-          </div>
-        </div>
       </div>
     </section>
 
@@ -193,10 +136,6 @@ const miles = Math.floor(cantidadProductos / 100) * 100;
     for (const [id, t] of Object.entries(links)) document.getElementById(id)?.setAttribute('href', wa(t));
 
     document.querySelectorAll('[data-wa-consulta]').forEach((a) => a.setAttribute('href', wa(`Hola ${CONFIG.nombre}! Tengo una consulta.`)));
-    // Los autos de la tabla dejan elegido ese auto en el catálogo.
-    document.querySelectorAll('[data-auto]').forEach((a) => a.addEventListener('click', () => {
-      try { localStorage.setItem('garaje.auto', (a as HTMLElement).dataset.auto!); } catch {}
-    }));
 
     // Si hay productos guardados en el pedido, el ícono lleva al catálogo con el contador.
     let n = 0;

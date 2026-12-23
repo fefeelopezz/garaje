@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
-/* Los colores salen del logo: grafito #424242, rojo #dc261b / #e73a1c, naranja #ef7124, negro cálido #1d140f y blanco.
-   Cada estilo (data-estilo en <html>) solo cambia estas variables y las reglas de su bloque, más abajo. */
+/* Los colores salen del logo: grafito #424242, rojo #dc261b / #e73a1c, naranja #ef7124, negro cálido #1d140f y blanco. */
 @theme {
   --color-fondo: var(--fondo);
   --color-panel: var(--panel);
@@ -22,7 +21,6 @@
   --ease-out: cubic-bezier(.22, 1, .36, 1);
 }
 
-/* 1 · Taller: el grafito del logo, tarjeta de service escrita a mano */
 :root {
   --fondo: #2e2e2e; --panel: #393939; --panel-2: #454545; --linea: rgb(255 255 255 / .1);
   --texto: #fff; --gris: #c4c4c4;
@@ -34,31 +32,6 @@
   --r-chico: 6px; --r-control: 8px; --r-tarjeta: 12px;
   color-scheme: dark;
 }
-/* 2 · Catálogo: libro de aplicaciones impreso, tablas y códigos */
-:root[data-estilo="catalogo"] {
-  --fondo: #f5f4f2; --panel: #fff; --panel-2: #ecebe8; --linea: rgb(38 38 38 / .16);
-  --texto: #262626; --gris: #5c5c5c;
-  --acento: #dc261b; --sobre-acento: #fff; --acento-txt: #c41f15; --error: #c41f15;
-  --letra: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --letra-titulo: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
-  --letra-codigo: "IBM Plex Mono", ui-monospace, monospace;
-  --peso-titulo: 600;
-  --r-chico: 4px; --r-control: 4px; --r-tarjeta: 4px;
-  color-scheme: light;
-}
-/* 3 · Cartel: los bloques del logo a tamaño fachada */
-:root[data-estilo="cartel"] {
-  --fondo: #fff; --panel: #f2f2f2; --panel-2: #e6e6e6; --linea: rgb(29 20 15 / .16);
-  --texto: #1d140f; --gris: #595452;
-  --acento: #ef7124; --sobre-acento: #1d140f; --acento-txt: #b8470a; --error: #c41f15;
-  --letra: "Montserrat", ui-sans-serif, system-ui, sans-serif;
-  --letra-codigo: "Montserrat", ui-sans-serif, system-ui, sans-serif;
-  --peso-titulo: 800;
-  --r-chico: 0px; --r-control: 0px; --r-tarjeta: 0px;
-  --corte: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px));
-  color-scheme: light;
-}
-
 html { scroll-behavior: smooth; }
 body { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--acento-txt); outline-offset: 2px; }
@@ -75,7 +48,7 @@ body { -webkit-tap-highlight-color: transparent; }
 @utility btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-[color,background-color,border-color,transform] duration-150 active:scale-[.98]; }
 @utility btn-principal { @apply btn bg-acento text-sobre-acento; &:hover { background-color: color-mix(in oklab, var(--acento), var(--texto) 14%); } }
 @utility btn-suave { @apply btn border border-linea bg-panel text-texto hover:bg-panel-2; }
-@utility btn-agregar { @apply btn bg-texto text-fondo hover:bg-acento hover:text-sobre-acento; }
+@utility btn-agregar { @apply btn bg-panel-2 text-texto hover:bg-acento hover:text-sobre-acento; }
 @utility btn-wa { @apply btn bg-[#187a43] text-white hover:bg-[#126336]; }
 @utility enlace { @apply font-medium text-acento-txt underline decoration-1 underline-offset-4; }
 @utility tarjeta { @apply rounded-2xl border border-linea bg-panel; }
@@ -90,7 +63,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .paso:has(select:valid) .num { display: none; }
 .paso:has(select:valid) .tilde { display: block; }
 
-/* ---------- Producto: tarjeta o renglón según el ancho y el estilo ---------- */
+/* ---------- Producto: columnas según el ancho disponible ---------- */
 .prods { container-type: inline-size; }
 .prods-grilla { display: grid; gap: 12px; }
 @container (min-width: 560px) { .prods-grilla { grid-template-columns: repeat(2, 1fr); } }
@@ -98,11 +71,6 @@ body { -webkit-tap-highlight-color: transparent; }
 .prod { display: flex; flex-direction: column; gap: 12px; padding: 20px; background: var(--panel); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); }
 .prod:hover { border-color: color-mix(in oklab, var(--texto) 34%, transparent); }
 .prod-pie { margin-top: auto; padding-top: 4px; display: grid; gap: 12px; }
-
-/* ---------- Bloques que solo existen en un estilo ---------- */
-[data-solo] { display: none; }
-:root:not([data-estilo]) [data-solo~="taller"], :root[data-estilo="taller"] [data-solo~="taller"],
-:root[data-estilo="catalogo"] [data-solo~="catalogo"], :root[data-estilo="cartel"] [data-solo~="cartel"] { display: block; }
 
 /* ---------- Portada: secciones compartidas ---------- */
 .datos { display: grid; border-block: 1px solid var(--linea); }
@@ -122,7 +90,6 @@ body { -webkit-tap-highlight-color: transparent; }
 .cierre { background: var(--panel); border-radius: var(--r-tarjeta); padding: 48px 32px; }
 .mapa { filter: grayscale(1); }
 
-/* ========== 1 · TALLER ========== */
 /* Tarjeta de service: papel blanco con los triángulos del logo arriba y abajo */
 .calco { position: relative; background: #fff; color: #262626; padding: 24px; box-shadow: 0 24px 48px rgb(0 0 0 / .28); }
 .calco::before, .calco::after { content: ""; position: absolute; left: 50%; translate: -50% 0; width: 96px; height: 44px; background: #ef7124; }
@@ -131,94 +98,11 @@ body { -webkit-tap-highlight-color: transparent; }
 .calco-fila { display: grid; grid-template-columns: 116px 1fr auto; align-items: baseline; gap: 8px; border-bottom: 1px solid #cfcfcf; padding: 8px 0 4px; font-size: 14px; color: #5c5c5c; }
 .lapicera { font-family: "Caveat", cursive; font-weight: 600; font-size: 25px; line-height: 28px; color: #1f3f8f; white-space: nowrap; }
 @media (max-width: 420px) { .calco { padding: 20px 16px; } .calco-fila { grid-template-columns: 84px 1fr auto; } .lapicera { font-size: 21px; } }
-:root:not([data-estilo="catalogo"], [data-estilo="cartel"]) .service {
+.service {
   --color-fondo: #fff; --color-panel: #fff; --color-panel-2: #efefef; --color-linea: rgb(38 38 38 / .18); --color-texto: #262626; --color-gris: #5c5c5c; --color-acento-txt: #b8470a;
   background: #fff; color: #262626; border: 0; border-top: 8px solid #ef7124;
 }
 
-:root:not([data-estilo="catalogo"], [data-estilo="cartel"]) .btn-agregar:not(:hover) { background: var(--panel-2); color: var(--texto); }
-
-/* ========== 2 · CATÁLOGO ========== */
-/* Pestañas de índice, como el uñero de un catálogo de fábrica */
-.pestana { display: inline-block; background: #ef7124; color: #1d140f; font-weight: 600; font-size: 14px; line-height: 20px; padding: 8px 20px 6px; border-radius: 4px 4px 0 0; }
-.tabla { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--texto); border-top-width: 2px; }
-.tabla th, .tabla td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--linea); vertical-align: baseline; }
-.tabla thead th { font-size: 13px; font-weight: 500; color: var(--gris); border-bottom: 1px solid var(--texto); }
-.tabla td + td, .tabla th + th, .tabla th + td { border-left: 1px solid var(--linea); }
-.tabla tbody tr:last-child > * { border-bottom-color: var(--texto); }
-.tabla tbody tr:hover { background: #fdf0e8; }
-.tabla .cod { display: block; font-family: var(--letra-codigo); font-size: 15px; font-weight: 500; white-space: nowrap; }
-.tabla .pre { display: block; font-size: 13px; color: var(--gris); font-variant-numeric: tabular-nums; }
-@media (max-width: 767px) { .tabla th, .tabla td { padding: 12px 10px; } .tabla .opc { display: none; } }
-[data-estilo="catalogo"] {
-  .chip { border-radius: 4px 4px 0 0; border-bottom: 0; background: var(--panel-2); color: var(--texto); }
-  .chip[aria-pressed="true"] { background: #ef7124; border-color: #ef7124; color: #1d140f; }
-  #categorias { gap: 4px; padding-bottom: 0; border-bottom: 2px solid var(--texto); }
-  #marcas { padding-top: 12px; }
-  #marcas .chip { border: 0; background: none; color: var(--gris); }
-  #marcas .chip[aria-pressed="true"] { color: var(--acento-txt); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
-  .prods-grilla { grid-template-columns: 1fr; gap: 0; border: 1px solid var(--linea); border-top: 1px solid var(--texto); }
-  .prod { border: 0; border-radius: 0; padding: 16px; }
-  .prod + .prod { border-top: 1px solid var(--linea); }
-  .prod:hover { background: #fdf0e8; }
-  .prod-icono { display: none; }
-  .prod-cab { display: flex; flex-direction: column; }
-  .prod-cod { order: -1; font-size: 17px; font-weight: 500; color: var(--texto); }
-  .prod-cod i { display: none; }
-  .prod-marca { order: 3; }
-  @container (min-width: 720px) {
-    .prod { display: grid; grid-template-columns: 240px 1fr 184px; gap: 24px; align-items: start; }
-    .prod-pie { margin: 0; padding: 0; gap: 8px; text-align: right; grid-column: 3; }
-  }
-  .razones { column-gap: 0; border-top: 2px solid var(--texto); }
-  .razon { border-top: 0; border-bottom: 1px solid var(--linea); }
-  .cierre { background: var(--panel); border: 1px solid var(--linea); border-top: 8px solid var(--acento); }
-  .btn-agregar { background: none; border: 1px solid var(--texto); color: var(--texto); }
-  .btn-agregar:hover { background: var(--texto); color: #fff; }
-  .service { border-top: 8px solid #ef7124; }
-}
-@media (min-width: 768px) {
-  [data-estilo="catalogo"] .razones { grid-template-columns: 1fr; }
-  [data-estilo="catalogo"] .razon { grid-template-columns: 18px 280px 1fr; }
-  [data-estilo="catalogo"] .razon > div { display: contents; }
-  [data-estilo="catalogo"] .razon-d { margin: 2px 0 0; max-width: 60ch; }
-}
-
-/* ========== 3 · CARTEL ========== */
-.portada-cartel { background: #ef7124; color: #1d140f; overflow: hidden; }
-[data-estilo="cartel"] {
-  .btn-principal, .btn-suave, .btn-agregar, .btn-wa { clip-path: var(--corte); padding-inline: 20px; font-weight: 700; }
-  :is(.btn-principal, .btn-suave, .btn-agregar, .btn-wa):focus-visible { outline-offset: -4px; outline-color: currentColor; }
-  .btn-suave { background: var(--panel-2); border: 0; }
-  .btn-agregar:hover { background: #dc261b; color: #fff; }
-  .portada-cartel .btn-principal { background: #1d140f; color: #fff; }
-  .portada-cartel .btn-suave { background: #fff; }
-  header { background: #424242; color: #fff; --color-gris: #d4d4d4; --color-texto: #fff; --color-linea: rgb(255 255 255 / .16); --color-fondo: #424242; --color-panel: #525252; --color-panel-2: #525252; --color-acento-txt: #fff; }
-  header .btn-principal { clip-path: none; }
-  #selector-caja { background: #ef7124; border: 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 28px 100%, 0 calc(100% - 28px)); --color-gris: #1d140f; --color-acento-txt: #1d140f; --acento-txt: #1d140f; --color-panel: #fff; --color-panel-2: #fff; }
-  #selector-caja .paso:has(select:enabled:invalid) .paso-n { background: #1d140f; color: #fff; }
-  .chip { border: 0; background: var(--panel); color: var(--texto); font-weight: 600; }
-  .chip[aria-pressed="true"] { background: #dc261b; color: #fff; }
-  #marcas .chip[aria-pressed="true"] { background: #424242; }
-  .prod { border: 0; }
-  .prod:hover { background: var(--panel-2); }
-  .prod-icono { background: #ef7124; color: #1d140f; }
-  .datos { border: 0; }
-  .razones { gap: 8px; }
-  .razon { border: 0; padding: 32px; align-content: end; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 20px 100%, 0 calc(100% - 20px)); grid-template-columns: 1fr; row-gap: 32px; background: #424242; color: #fff; --gris: #e6e6e6; }
-  .razon:nth-child(2) { background: #dc261b; --gris: #fff; }
-  .razon:nth-child(3) { background: #ef7124; color: #1d140f; --gris: #1d140f; }
-  .razon:nth-child(4) { background: #f2f2f2; color: #1d140f; --gris: #595452; }
-  .razon svg { color: currentColor; }
-  .razon-t { font-weight: 800; font-size: 26px; line-height: 32px; letter-spacing: -.01em; }
-  .cierre { background: #dc261b; color: #fff; --color-gris: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 28px 100%, 0 calc(100% - 28px)); }
-  .cierre .btn-principal { background: #fff; color: #1d140f; }
-  .service { border: 0; background: #424242; color: #fff; --color-texto: #fff; --color-gris: #d9d9d9; --color-fondo: #505050; --color-panel: #505050; --color-panel-2: #606060; --color-linea: rgb(255 255 255 / .18); --color-acento-txt: #fff; }
-  footer { background: #424242; color: #fff; --color-gris: #d9d9d9; --color-texto: #fff; --color-acento-txt: #fff; }
-}
-@media (min-width: 900px) { [data-estilo="cartel"] .razones { grid-template-columns: repeat(5, 1fr); }
-  [data-estilo="cartel"] .razon:nth-child(1), [data-estilo="cartel"] .razon:nth-child(4) { grid-column: span 3; }
-  [data-estilo="cartel"] .razon:nth-child(2), [data-estilo="cartel"] .razon:nth-child(3) { grid-column: span 2; } }
 
 .fade-in { animation: fade .3s var(--ease-out); }
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

@@ -1,7 +1,6 @@
 ---
 import '../styles/global.css';
 import { CONFIG } from '../config.js';
-import ElegirEstilo from '../components/ElegirEstilo.astro';
 const { title = `${CONFIG.nombre} · ${CONFIG.subtitulo}` } = Astro.props;
 ---
 <!doctype html>
@@ -15,22 +14,9 @@ const { title = `${CONFIG.nombre} · ${CONFIG.subtitulo}` } = Astro.props;
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23424242'/><path d='M9 11 16 4l7 7zM9 21h14l-7 7z' fill='%23ef7124'/><path d='M4 12h24v8H4z' fill='%23fff'/><path d='M8 14h16v4H8z' fill='%23dc261b'/></svg>" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Barlow:wght@400;500;600&family=Caveat:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <script is:inline>
-      // Estilo de prueba: ?estilo=taller|catalogo|cartel, o el último elegido. Va antes de pintar para que no parpadee.
-      (() => {
-        const ok = ['taller', 'catalogo', 'cartel'];
-        let e = new URLSearchParams(location.search).get('estilo');
-        try {
-          if (ok.includes(e)) localStorage.setItem('garaje.estilo', e);
-          else e = localStorage.getItem('garaje.estilo');
-        } catch {}
-        document.documentElement.dataset.estilo = ok.includes(e) ? e : 'taller';
-      })();
-    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Barlow:wght@400;500;600&family=Caveat:wght@600&display=swap" rel="stylesheet" />
   </head>
   <body class="min-h-dvh bg-fondo font-sans text-texto antialiased">
-    <ElegirEstilo />
     <slot />
   </body>
 </html>
